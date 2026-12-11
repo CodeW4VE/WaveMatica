@@ -1,0 +1,14 @@
+[
+  {
+    "uuid": "20e85329-6d71-3f8f-9d97-8af2db9a0a0e",
+    "name": "Nuevo",
+    "level": 4,
+    "bypassesPlayerLimit": false
+  },
+  {
+    "uuid": "f514d656-2a98-32dd-84a9-f8312d66cb99",
+    "name": "Viejo",
+    "level": 4,
+    "bypassesPlayerLimit": false
+  }
+]

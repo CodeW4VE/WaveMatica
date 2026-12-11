@@ -57,6 +57,38 @@ public class LitematicManager {
 
     public static void clear() {
         instance = null;
+        ch.endte.syncmatica.wavematica.WaveMatica.forgetPending();
+    }
+
+    // WaveMatica: the server restarts the Syncmatica session (REGISTER_VERSION) after Litematica may already
+    // have handed us the saved placements of this world. Syncmatica threw those away here, so they never came back.
+    public static void clearKeepingPending() {
+        final List<SchematicPlacement> pending = new ArrayList<>();
+        if (instance != null) {
+            if (instance.preLoadList != null) {
+                pending.addAll(instance.preLoadList);
+            }
+        }
+        clear();
+        if (!pending.isEmpty()) {
+            getInstance().preLoadList.addAll(pending);
+        }
+    }
+
+    // WaveMatica: Litematica empties its placement list on every dimension change (and reloads the new
+    // dimension's placements from its own file). Without this, "rendering" kept pointing at the old objects,
+    // so when the saved placement came back, preLoad thought it was still shown and dropped it.
+    public void onLitematicaPlacementsCleared() {
+        if (rendering.isEmpty()) {
+            return;
+        }
+        final List<ServerPlacement> gone = new ArrayList<>(rendering.keySet());
+        rendering.clear();
+        if (context != null) {
+            for (final ServerPlacement p : gone) {
+                context.getSyncmaticManager().updateServerPlacement(p);
+            }
+        }
     }
 
     private LitematicManager() {
@@ -338,11 +370,15 @@ public class LitematicManager {
             final UUID id = ((IIDContainer) schem).syncmatica$getServerId();
             final ServerPlacement p = context.getSyncmaticManager().getPlacement(id);
             if (p == null) { return; }
-            if (!isRendered(p)) {
-                final ServerPlacement adjusted = readVersionInfo(p, schem);
-                rendering.put(Objects.requireNonNullElse(adjusted, p), schem);
-                DataManager.getSchematicPlacementManager().addSchematicPlacement(schem, false);
+            final SchematicPlacement old = rendering.get(p);
+            if (old == schem) { return; }
+            if (old != null) {
+                // a stale entry: the old object is no longer in Litematica's list
+                DataManager.getSchematicPlacementManager().removeSchematicPlacement(old);
+                rendering.remove(p);
             }
+            rememberFile(p, schem);
+            renderSyncmatic(p, schem, true);
         } else if (preLoadList != null) {
             preLoadList.add(schem);
         }
@@ -381,14 +417,23 @@ public class LitematicManager {
             final UUID id = ((IIDContainer) schem).syncmatica$getServerId();
             final ServerPlacement p = man.getPlacement(id);
             if (p != null) {
-                File temp = schem.getSchematicFile();
-                if (context.getFileStorage().getLocalLitematic(p).toFile() != temp) {
-                    ((RedirectFileStorage) context.getFileStorage()).addRedirect(Objects.requireNonNull(temp).toPath());
-                }
+                rememberFile(p, schem);
                 renderSyncmatic(p, schem, true);
             }
         }
         preLoadList = null;
+    }
+
+    // the file Litematica loaded this placement from is a valid source for it (an old schematics/sync copy too)
+    private void rememberFile(final ServerPlacement p, final SchematicPlacement schem) {
+        final File file = schem.getSchematicFile();
+        if (file == null || !(context.getFileStorage() instanceof RedirectFileStorage storage)) {
+            return;
+        }
+        final Path known = storage.getLocalLitematic(p);
+        if (known == null || !known.toAbsolutePath().normalize().equals(file.toPath().toAbsolutePath().normalize())) {
+            storage.addRedirect(file.toPath());
+        }
     }
 
     public void unrenderSchematic(final LitematicaSchematic l) {

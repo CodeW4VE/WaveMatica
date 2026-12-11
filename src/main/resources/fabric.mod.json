@@ -1,46 +1,40 @@
 {
-	"schemaVersion": 1,
-	"id": "syncmatica",
-	"version": "${mod_version}",
-	"name": "Syncmatica",
-	"description": "Server-wide shared litematics.",
-	"authors": [
-		"nnnik",
-		"samipourquoi"
-	],
-	"contact": {
-		"sources": "https://github.com/endtech/syncmatica"
-	},
-	"license": "CC0-1.0",
-	"environment": "*",
-	"entrypoints": {
-		"main": [
-			"ch.endte.syncmatica.ModInit"
-		]
-	},
-	"mixins": [
-		"syncmatica.mixin.json",
-		"syncmatica.litematica_mixin.json"
-	],
-	"depends": {
-		"minecraft": ">=1.21 <=1.21.1",
-		"fabric-networking-api-v1": ">=4.2.0"
-	},
-	"suggests": {
-		"litematica": ">=0.19.59",
-		"malilib": ">=0.21.9"
-	},
-	"breaks": {
-		"litematica": "<0.19.59",
-		"malilib": "<0.21.9"
-	},
-
-	"icon": "assets/syncmatica/icon/logo.png",
-	"custom": {
-		"modmenu": {
-			"links": {
-				"modmenu.discord": "https://discord.gg/6NPDVNMZ3T"
-			}
-		}
-	}
+  "schemaVersion": 1,
+  "id": "syncmatica",
+  "version": "${mod_version}",
+  "name": "WaveMatica",
+  "description": "Client fork of Syncmatica (by sakura-ryoko, CC0): shared placements without copies in schematics/sync, placements that stay loaded, and a Download button. Works on servers running regular Syncmatica.",
+  "authors": [
+    "TVTvirus (WaveMatica)",
+    "nnnik",
+    "samipourquoi",
+    "sakura-ryoko"
+  ],
+  "contact": {
+    "sources": "https://github.com/sakura-ryoko/syncmatica"
+  },
+  "license": "CC0-1.0",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "ch.endte.syncmatica.ModInit"
+    ]
+  },
+  "mixins": [
+    "syncmatica.mixin.json",
+    "syncmatica.litematica_mixin.json"
+  ],
+  "depends": {
+    "minecraft": ">=1.21 <=1.21.1",
+    "fabric-networking-api-v1": ">=4.2.0"
+  },
+  "suggests": {
+    "litematica": ">=0.19.59",
+    "malilib": ">=0.21.9"
+  },
+  "breaks": {
+    "litematica": "<0.19.59",
+    "malilib": "<0.21.9"
+  },
+  "icon": "assets/syncmatica/icon/logo.png"
 }

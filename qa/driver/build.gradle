@@ -1,0 +1,28 @@
+plugins { id 'net.fabricmc.fabric-loom-remap' version '1.17.21' }
+version = '1.0'
+repositories {
+    exclusiveContent { forRepository { maven { url = 'https://api.modrinth.com/maven' } }; filter { includeGroup 'maven.modrinth' } }
+}
+loom { runs { client { programArgs '--width','854','--height','480'; vmArgs '-Xmx2G' } } }
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21'
+    mappings 'net.fabricmc:yarn:1.21+build.9:v2'
+    modImplementation 'net.fabricmc:fabric-loader:0.16.14'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.102.0+1.21'
+    modImplementation 'maven.modrinth:malilib:0.21.10'
+    modImplementation 'maven.modrinth:litematica:0.19.61'
+    modCompileOnly files('libs/wavematica-0.1.0+1.21.jar')
+}
+java { sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
+tasks.register('bancoLaunch') {
+    dependsOn 'configureClientLaunch', 'classes'
+    doLast {
+        def client = tasks.named('runClient').get()
+        def argv = []
+        argv.addAll(client.allJvmArgs.findAll { !it.startsWith('@') })
+        argv.addAll(['-cp',client.classpath.asPath,client.mainClass.get()])
+        argv.addAll(client.args)
+        client.argumentProviders.each { argv.addAll(it.asArguments()) }
+        file('launch.args').text = argv.collect { '"' + it.toString().replace('\\','\\\\').replace('"','\\"') + '"' }.join('\n')
+    }
+}

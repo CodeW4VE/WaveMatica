@@ -1,0 +1,2 @@
+{ "schemaVersion": 1, "id": "banco", "version": "1.0", "name": "Banco WaveMatica", "environment": "client",
+  "entrypoints": { "client": ["banco.Banco"] }, "depends": { "fabricloader": "*" } }

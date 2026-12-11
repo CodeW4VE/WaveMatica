@@ -15,7 +15,8 @@
 		"MixinWidgetSchematicPlacement",
 		"MixinGuiPlacementConfiguration",
 		"MixinSubregionPlacement",
-		"MixinSchematicPlacementManager"
+		"MixinSchematicPlacementManager",
+		"MixinSchematicPlacementManagerClear"
 	],
 	"server": [],
 	"injectors": {

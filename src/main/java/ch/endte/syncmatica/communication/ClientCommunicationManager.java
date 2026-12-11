@@ -15,6 +15,7 @@ import ch.endte.syncmatica.litematica.LitematicManager;
 import ch.endte.syncmatica.litematica.ScreenHelper;
 import ch.endte.syncmatica.network.actor.ActorClientPlayHandler;
 import ch.endte.syncmatica.network.PacketType;
+import ch.endte.syncmatica.wavematica.WaveMatica;
 import net.minecraft.network.PacketByteBuf;
 import fi.dy.masa.malilib.gui.Message;
 
@@ -81,7 +82,7 @@ public class ClientCommunicationManager extends CommunicationManager
             return;
         }
         if (type.equals(PacketType.REGISTER_VERSION)) {
-            LitematicManager.clear();
+            LitematicManager.clearKeepingPending();
             Syncmatica.restartClient();
 
             ActorClientPlayHandler.getInstance().packetEvent(type, packetBuf);
@@ -91,7 +92,10 @@ public class ClientCommunicationManager extends CommunicationManager
     @Override
     protected void handleExchange(final Exchange exchange) {
         if (exchange instanceof DownloadExchange && exchange.isSuccessful()) {
-            LitematicManager.getInstance().renderSyncmatic(((DownloadExchange) exchange).getPlacement());
+            final ServerPlacement placement = ((DownloadExchange) exchange).getPlacement();
+            if (WaveMatica.onDownloaded(placement)) {
+                LitematicManager.getInstance().renderSyncmatic(placement);
+            }
         }
     }
 

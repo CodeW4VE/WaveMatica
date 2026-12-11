@@ -1,16 +1,14 @@
 package ch.endte.syncmatica.litematica.gui;
 
-import java.io.IOException;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import ch.endte.syncmatica.Context;
 import ch.endte.syncmatica.Syncmatica;
 import ch.endte.syncmatica.communication.ClientCommunicationManager;
 import ch.endte.syncmatica.communication.ExchangeTarget;
-import ch.endte.syncmatica.data.LocalLitematicState;
 import ch.endte.syncmatica.data.ServerPlacement;
 import ch.endte.syncmatica.litematica.LitematicManager;
 import ch.endte.syncmatica.network.PacketType;
+import ch.endte.syncmatica.wavematica.WaveMatica;
 import io.netty.buffer.Unpooled;
 
 import net.minecraft.client.gui.DrawContext;
@@ -47,24 +45,24 @@ public class WidgetSyncmaticaServerPlacementEntry extends WidgetListEntryBase<Se
         listener = new ButtonListener(ButtonListener.Type.REMOVE, this);
         addButton(new ButtonGeneric(posX, y, len, 20, text), listener);
 
-        text = StringUtils.translate("syncmatica.gui.button.material_gathering_placement");
+        // WaveMatica: the "Materials" button is gone. It was never enabled upstream ("currently unsupported")
+        // and the row needs the room for "Download".
+
+        // WaveMatica: "Download" saves a real copy into schematics/ (off when you already have that exact file)
+        text = StringUtils.translate("syncmatica.gui.button.download");
         len = getStringWidth(text) + 10;
         posX -= (len + 2);
-        listener = new ButtonListener(ButtonListener.Type.MATERIAL_GATHERING, this);
-        final ButtonGeneric matGathering = new ButtonGeneric(posX, y, len, 20, text);
-        matGathering.setEnabled(false);
-        addButton(matGathering, listener);
+        final ButtonGeneric download = new ButtonGeneric(posX, y, len, 20, text);
+        final boolean haveIt = WaveMatica.hasOwnCopy(placement);
+        download.setEnabled(!haveIt && !WaveMatica.isFetching(placement));
+        download.setHoverStrings(StringUtils.translate(haveIt ? "wavematica.gui.hover.download_have" : "wavematica.gui.hover.download"));
+        addButton(download, new ButtonListener(ButtonListener.Type.DOWNLOAD, this));
 
+        // "Load" shows it right away, fetching the file into WaveMatica's hidden cache first if needed
         final ArrayList<IButtonType> multi = new ArrayList<>();
         multi.add(new BaseButtonType("syncmatica.gui.button.downloading"
-                , () -> LitematicManager.getInstance().getActiveContext().getCommunicationManager().getDownloadState(placement)
+                , () -> WaveMatica.isFetching(placement)
                 , null));
-        multi.add(new BaseButtonType("syncmatica.gui.button.download"
-                , () -> {
-            final Context con = LitematicManager.getInstance().getActiveContext();
-            final LocalLitematicState state = con.getFileStorage().getLocalState(placement);
-            return !state.isLocalFileReady() && state.isReadyForDownload();
-        }, new ButtonListener(ButtonListener.Type.DOWNLOAD, this)));
         multi.add(new BaseButtonType("syncmatica.gui.button.load",
                 () -> !LitematicManager.getInstance().isRendered(placement),
                 new ButtonListener(ButtonListener.Type.LOAD, this)));
@@ -120,7 +118,7 @@ public class WidgetSyncmaticaServerPlacementEntry extends WidgetListEntryBase<Se
             LOAD() {
                 @Override
                 void onAction(final WidgetSyncmaticaServerPlacementEntry placement) {
-                    LitematicManager.getInstance().renderSyncmatic(placement.placement);
+                    WaveMatica.load(placement.placement);
                 }
             },
             UNLOAD() {
@@ -132,16 +130,7 @@ public class WidgetSyncmaticaServerPlacementEntry extends WidgetListEntryBase<Se
             DOWNLOAD() {
                 @Override
                 void onAction(final WidgetSyncmaticaServerPlacementEntry placement) {
-                    final Context con = LitematicManager.getInstance().getActiveContext();
-                    final ExchangeTarget server = ((ClientCommunicationManager) con.getCommunicationManager()).getServer();
-                    if (con.getCommunicationManager().getDownloadState(placement.placement)) {
-                        return;
-                    }
-                    try {
-                        con.getCommunicationManager().download(placement.placement, server);
-                    } catch (final NoSuchAlgorithmException | IOException e) {
-                        e.printStackTrace();
-                    }
+                    WaveMatica.saveCopy(placement.placement);
                 }
             },
             REMOVE() {

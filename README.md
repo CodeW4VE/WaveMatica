@@ -1,67 +1,42 @@
-# Syncmatica
+# WaveMatica
 
-Syncmatica is a mod which aims to mod into litematica so that schematics and their placements can be easily shared.
+A client-side fork of [Syncmatica](https://github.com/sakura-ryoko/syncmatica) (the 1.21 port by sakura-ryoko,
+originally by nnnik and samipourquoi, CC0) for Minecraft 1.21 / 1.21.1 on Fabric.
 
-### Notice Please use with caution
+It speaks the same network protocol as Syncmatica `0.3.14-sakura.5`, so it **works on any server that runs regular
+Syncmatica**, and players with regular Syncmatica keep seeing and loading the same shared placements.
+Nothing changes on the server.
 
-Syncmatica is a mod that gives its users a lot of power and can have consequences for the server. Only use this mod if
-you feel confident that your users won't abuse it too heavily.
+## What is different
 
-## Setup
+- **No more copies in `schematics/sync/`.** When a shared placement is loaded, WaveMatica first looks in your
+  `schematics/` folder (subfolders included) for a file with the same content and uses it as is. If you don't have it,
+  the file goes to a hidden cache (`config/wavematica/cache/`) that does not show up in your schematic list.
+- **Download button.** Saves a real copy of a shared schematic into `schematics/`, under the name it was shared with
+  (with a ` (2)` suffix if a different file already has that name). It is greyed out when you already have that exact file.
+- **Placements stay loaded.** A loaded shared placement is still there after changing dimension and after leaving and
+  joining the same server again. With regular Syncmatica it disappears and has to be loaded again from the menu.
+- **Open schematics folder** button on the shared placements screen.
+- The always-disabled "Materials" button is gone, to make room for "Download".
 
-Syncmatica is a mod for both Minecraft client and server.
-The mod works for Minecraft 1.18+. It's made for [Minecraft Fabric](https://fabricmc.net/). It relies
-on [litematica and malilib](https://masa.dy.fi/mcmods/client_mods/) to provide all client features. Please make sure to
-update litematica, malilib and other potentially conflicting mods like Multiconnect before making a bug report about
-Syncmaticas functionality :)
+## Requirements
 
-Use [v0.3.11-1.18.2](https://github.com/End-Tech/syncmatica/releases/tag/v0.3.11-1.18.2) for 1.18 or 1.19. 
-Use [v0.3.11-1.20.1](https://github.com/End-Tech/syncmatica/releases/tag/v0.3.11-1.20.1) for 1.20+.
+- Minecraft 1.21 or 1.21.1, Fabric Loader 0.16+, Fabric API
+- Litematica 0.19.59+ and MaLiLib 0.21.9+ (tested with Litematica 0.19.61 and MaLiLib 0.21.10)
+- The server needs regular Syncmatica (tested against `syncmatica-fabric-1.21-0.3.14-sakura.5`)
 
-### Client
+WaveMatica **replaces** Syncmatica on the client: remove the Syncmatica jar from your `mods/` folder. It keeps the mod id
+`syncmatica` (the network channel is `syncmatica:main`), so Fabric will refuse to start if both are installed.
 
-You first need to install fabric and add the litematica and malilib mods to your client. The next step is to move the
-Syncmatica mod file to the mod folder. Now you are ready to go.
+## Building
 
-Versions as old as v0.0.0-dev.20210106.181551 appear to cause issues due to a field renaming or not existing or being
-invisible. If you have versions as old as that you will have to update or Syncmatica may not function properly.
+```
+JAVA_HOME=/path/to/jdk-21 ./gradlew build
+```
 
-### Server
+The jar ends up in `build/libs/wavematica-<version>+1.21.jar`. `qa/` holds the local test bench used to check it
+against a real server (in Spanish).
 
-For the server you only need to install fabric and put Syncmatic in the mods folder, and you are good to go.
+## License
 
-After running the mod once it will create a configuration file that you can use to configure the mod as you please.
-See [Config Doku](https://github.com/End-Tech/syncmatica/blob/master/CONFIG.md) for more information.
-
-## Usage
-
-Once installed on your client, you can join every server normally. For servers which have Syncmatica installed you will
-get access to a few extra buttons. 2 of them are in the main menu and allow you to see the placements that are shared on
-the server and download them. Another is in your schematic placement overview and allows you to share your own
-litematics with the server.
-
-You need to be in the same dimension as a syncmatic to load it.
-
-To modify a placement just unlock a placement on your client. Lock it again after making changes to share the changes
-with everyone.
-
-## Project Status & Road Map
-v0.3.11 is a compatability fix with 
-
-v0.3.10 is a quick hotfix for compatability issues with pca and other masa mods.
-
-v0.3.9 better chinese translation adds minor fixes and compatability with 1.20
-This was mostly done by other people. I want to thank them for their work. A thanks here to kpzip, whitecat346 and s-yh-china. (Especially kpzip <3)
-We drop compatability with 1.17 and 1.16 since it doesn't compile anymore and I do not feel like fixing that
-If you  play 1.16 feel free to drop by in the discord to let me know.
-
-I have also seen that many servers have a problem with the amount of syncmatics that are persistently shared. 
-The ownership is a pre-requirement for the change that is supposed to fix this.
-Adding a better fix for this is also on the roadmap, but I'm debating the priority since I don't get any feedback like this anymore.
-
-The MaterialGatherings button is supposed, to aid with collecting the materials as a group. It should synchronize and
-simplify the collection of material across the server. As of now it does nothing.
-
-## Contact
-
-Feel free to join me on [Discord](https://discord.gg/6NPDVNMZ3T) for more information and help on the mod.
+CC0-1.0, like Syncmatica. The original README is kept in `README-SYNCMATICA.md`.

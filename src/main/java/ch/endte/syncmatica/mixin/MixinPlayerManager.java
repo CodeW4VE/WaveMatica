@@ -34,7 +34,7 @@ public class MixinPlayerManager
             {
                 Syncmatica.debug("syncmatica$eventOnPlayerJoin: yeet");
                 PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
-                buf.writeString(Reference.MOD_VERSION);
+                buf.writeString(Reference.PROTOCOL_VERSION);
 
                 ServerPlayHandler.encodeSyncData(new SyncmaticaPacket(PacketType.REGISTER_VERSION.getId(), buf), player);
             }

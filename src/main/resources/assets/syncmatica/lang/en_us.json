@@ -8,7 +8,7 @@
     "syncmatica.gui.button.downloading": "Downloading...",
     "syncmatica.gui.button.share": "Share",
     "syncmatica.gui.button.material_gathering_placement": "Materials",
-    "syncmatica.gui.title.manage_server_placements": "Manage Server Placements - %s",
+    "syncmatica.gui.title.manage_server_placements": "WaveMatica - Server Placements - %s",
     "syncmatica.gui.label.placement_info.display_name": "Name",
     "syncmatica.gui.label.placement_info.file_name": "File Name",
     "syncmatica.gui.label.placement_info.position": "Origin (xyz)",
@@ -25,5 +25,10 @@
     "syncmatica.error.share_incompatible_schematic": "Convert this file using the Schematic Manager from the main menu to share it",
     "syncmatica.error.invalid_file": "Cannot share this type of file",
     "syncmatica.error.failed_to_load": "Failed to load litematic {}",
-    "syncmatica.success.modification_accepted": "Modification request accept - Lock the placement again to share the results to the server"
+    "syncmatica.success.modification_accepted": "Modification request accept - Lock the placement again to share the results to the server",
+    "wavematica.gui.button.open_folder": "Open schematics folder",
+    "wavematica.gui.hover.download": "Save a copy into your schematics folder",
+    "wavematica.gui.hover.download_have": "You already have this exact file in your schematics folder",
+    "wavematica.message.saved": "Saved to schematics/%s",
+    "wavematica.error.save_failed": "Could not save the file: %s"
 }

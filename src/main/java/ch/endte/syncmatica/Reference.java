@@ -13,8 +13,10 @@ import net.fabricmc.loader.api.FabricLoader;
 public class Reference
 {
     public static final String MOD_ID = "syncmatica";
-    public static final String MOD_NAME = "Syncmatica";
-    public static final String MOD_VERSION = StringTools.getModVersion(MOD_ID); // No more manually typing in the version # :)
+    public static final String MOD_NAME = "WaveMatica";
+    public static final String MOD_VERSION = StringTools.getModVersion(MOD_ID); // shown to the player (WaveMatica version)
+    // what goes over the wire; see WaveMatica.PROTOCOL_VERSION
+    public static final String PROTOCOL_VERSION = ch.endte.syncmatica.wavematica.WaveMatica.PROTOCOL_VERSION;
     private static final EnvType MOD_ENV = FabricLoader.getInstance().getEnvironmentType();
     public static final boolean MOD_DEBUG = false;
 

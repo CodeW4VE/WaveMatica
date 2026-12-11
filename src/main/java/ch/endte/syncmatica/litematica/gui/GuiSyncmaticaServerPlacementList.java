@@ -2,6 +2,8 @@ package ch.endte.syncmatica.litematica.gui;
 
 import ch.endte.syncmatica.Reference;
 import ch.endte.syncmatica.data.ServerPlacement;
+import ch.endte.syncmatica.wavematica.SchematicIndex;
+import ch.endte.syncmatica.wavematica.WaveMatica;
 import fi.dy.masa.litematica.gui.GuiMainMenu.ButtonListenerChangeMenu;
 import fi.dy.masa.malilib.gui.GuiListBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
@@ -25,6 +27,12 @@ public class GuiSyncmaticaServerPlacementList extends GuiListBase<ServerPlacemen
 		final int y = height - 26;
 		final ButtonGeneric button = new ButtonGeneric(x, y, buttonWidth, 20, label);
 		addButton(button, new ButtonListenerChangeMenu(type, getParent()));
+
+		// WaveMatica: open the schematics folder
+		final String folder = StringUtils.translate("wavematica.gui.button.open_folder");
+		final ButtonGeneric open = new ButtonGeneric(10, y, getStringWidth(folder) + 20, 20, folder);
+		addButton(open, (b, mouse) -> WaveMatica.openSchematicsFolder());
+		SchematicIndex.get().refresh();
 	}
 
 	@Override

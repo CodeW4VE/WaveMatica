@@ -79,7 +79,7 @@ public class Context
             try
             {
 //                if (!litematicFolder.mkdirs())
-                Files.createDirectory(litematicFolder);
+                Files.createDirectories(litematicFolder);
             }
             catch (Exception e)
             {

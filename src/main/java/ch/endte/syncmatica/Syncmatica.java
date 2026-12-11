@@ -24,7 +24,8 @@ public class Syncmatica
 //    protected static final String SERVER_PATH = "." + File.separator + "syncmatics";
 //    protected static final String CLIENT_PATH = "." + File.separator + "schematics" + File.separator + "sync";
     protected static final Path SERVER_PATH = Reference.GAME_ROOT.resolve("syncmatics");
-    protected static final Path CLIENT_PATH = Reference.GAME_ROOT.resolve("schematics").resolve("sync");
+    // WaveMatica: downloads go to a hidden cache instead of schematics/sync
+    protected static final Path CLIENT_PATH = Reference.CONFIG_ROOT.resolve("wavematica").resolve("cache");
     public static final Identifier CLIENT_CONTEXT = Identifier.of(Reference.MOD_ID, "client_context");
     public static final Identifier SERVER_CONTEXT = Identifier.of(Reference.MOD_ID, "server_context");
     public static final Identifier NETWORK_ID = Identifier.of(Reference.MOD_ID, "main");

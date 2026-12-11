@@ -43,3 +43,18 @@ run/
 # macOS
 
 .DS_Store
+# banco de pruebas (qa/): lo que se baja o se genera
+qa/jars/
+qa/x/
+qa/schems/
+qa/clientes/
+qa/resultados/
+qa/server/world/
+qa/server/syncmatics/
+qa/server/mods/
+qa/server/*.out
+qa/driver/.gradle/
+qa/driver/build/
+qa/driver/libs/
+qa/driver/launch.args
+qa/driver/run/

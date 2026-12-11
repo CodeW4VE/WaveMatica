@@ -72,7 +72,7 @@ public class VersionHandshakeServer extends FeatureExchange
     public void init()
     {
         final PacketByteBuf newBuf = new PacketByteBuf(Unpooled.buffer());
-        newBuf.writeString(Reference.MOD_VERSION);
+        newBuf.writeString(Reference.PROTOCOL_VERSION);
         getPartner().sendPacket(PacketType.REGISTER_VERSION, newBuf, getContext());
     }
 }
