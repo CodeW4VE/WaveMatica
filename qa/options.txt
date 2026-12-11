@@ -1,0 +1,17 @@
+version:3953
+onboardAccessibility:false
+pauseOnLostFocus:false
+renderDistance:6
+simulationDistance:5
+soundCategory_master:0.0
+guiScale:2
+lang:en_us
+maxFps:45
+enableVsync:false
+renderClouds:"false"
+graphicsMode:0
+ao:false
+particles:1
+tutorialStep:none
+showSubtitles:false
+bobView:false
