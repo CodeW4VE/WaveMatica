@@ -12,3 +12,16 @@ Guiones: `viejo1` (Syncmatica original comparte y prueba nether/reconexión: ah�
 `nuevo1` (WaveMatica: carga sin copias, nether, reconexión, pantalla, abrir carpeta, Download, compartir),
 `nuevo2` (WaveMatica con la schem ya en `schematics/` con otro nombre: no baja nada),
 `viejo2` (el original carga lo que compartió WaveMatica). `foto` saca una captura de la pantalla.
+
+Botón Materials (0.2.0), con MankeList en `server/mods/` y una litematic cualquiera como `schems/deco.litematic`
+(y otra como `schems/otra.litematic`). `correr.sh` acepta varios jars separados por `:`:
+`materiales` (jugador sin OP: el botón crea la lista, abre la checklist, ✔ y Claim llegan al server, reabrir no
+duplica, `/ml open deco` por nombre), `sinmankelist` (solo WaveMatica en el cliente: contesta por chat) y `cerrado`
+(con `anyoneCanOpenShared: false`: no crea lista nueva, la que existe se abre igual).
+
+WaveMatica 1.0 (MankeList adentro del jar): `./todo-1.0.sh` pone WaveMatica 1.0 también en el **server** (en vez del
+Syncmatica original) y corre `viejo1`, `nuevo1`, `nuevo2`, `viejo2`, `materiales` (que también prueba el botón
+"Material Lists" del menú de Litematica) y `doble` (un MankeList 1.0.1 suelto en `mods/` le gana al de adentro: el botón
+tiene que quedar en gris y el de cada placement contestar por chat). Lo esperado: solo fallan las 4 de persistencia de
+`viejo1`, que es el bug del Syncmatica original en el cliente. Necesita `schems/bedbot.litematic`,
+`schems/19x19C_Sweeper.litematic` y `schems/deco.litematic`.

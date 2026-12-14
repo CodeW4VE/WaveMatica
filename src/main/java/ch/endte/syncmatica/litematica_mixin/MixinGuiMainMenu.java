@@ -25,7 +25,13 @@ public class MixinGuiMainMenu extends GuiBase {
         int y = 30;
         createChangeMenuButton(x, y, width, MainMenuButtonType.VIEW_SYNCMATICS);
         y += 22;
-        createChangeMenuButton(x, y, width, MainMenuButtonType.MATERIAL_GATHERINGS).setEnabled(false);
+        // WaveMatica: upstream this was always disabled; now it opens the shared material checklist
+        final ButtonGeneric materials = createChangeMenuButton(x, y, width, MainMenuButtonType.MATERIAL_GATHERINGS);
+        final boolean available = ch.endte.syncmatica.wavematica.WaveMatica.materialListsAvailable();
+        materials.setEnabled(available);
+        materials.setHoverStrings(StringUtils.translate(available ? "wavematica.gui.hover.material_lists"
+                : ch.endte.syncmatica.wavematica.WaveMatica.olderMankeListTookOver()
+                        ? "wavematica.gui.hover.material_lists_old" : "wavematica.gui.hover.material_lists_off"));
     }
 
     @Unique

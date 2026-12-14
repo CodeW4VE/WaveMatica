@@ -4,7 +4,7 @@ set -eu
 B=$(cd "$(dirname "$0")" && pwd)
 guion=$1; dir=$B/clientes/$2; jar=$3; user=$4
 mkdir -p "$dir/mods" "$dir/schematics"
-rm -f "$dir"/mods/*.jar; cp "$jar" "$dir/mods/"
+rm -f "$dir"/mods/*.jar; IFS=: read -ra jars <<< "$jar"; cp "${jars[@]}" "$dir/mods/"  # varios jars separados por ":"
 [ -f "$dir/options.txt" ] || cp "$B/options.txt" "$dir/"
 export JAVA_HOME=$HOME/.local/opt/jdk-21 PATH="$B/x/usr/bin:$HOME/.local/opt/jdk-21/bin:$PATH"
 export WAYLAND_DISPLAY= XDG_SESSION_TYPE=x11 ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 __GLX_VENDOR_LIBRARY_NAME=mesa

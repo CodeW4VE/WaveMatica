@@ -49,6 +49,7 @@ public class Banco implements ClientModInitializer
     private boolean finished = false;
     private BlockPos home;
     private Class<?> wave;
+    private final List<String> chat = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     @Override
     public void onInitializeClient()
@@ -75,8 +76,13 @@ public class Banco implements ClientModInitializer
             case "nuevo2" -> nuevo2();
             case "viejo2" -> viejo2();
             case "foto" -> foto();
+            case "materiales" -> materiales();
+            case "sinmankelist" -> sinMankeList();
+            case "cerrado" -> cerrado();
+            case "doble" -> doble();
             default -> log("FAIL unknown script " + script);
         }
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((msg, overlay) -> chat.add(msg.getString()));
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }
 
@@ -167,6 +173,187 @@ public class Banco implements ClientModInitializer
             return true;
         });
         sleep(20);
+    }
+
+    private void materiales()
+    {
+        // WaveMatica's Materials button against a server with MankeList (and the ORIGINAL Syncmatica, like the smp)
+        joined();
+        add("share deco", 600, () -> {
+            copyIn("deco.litematic");
+            return share("deco.litematic", "deco", 5);
+        });
+        add("deco listed", 600, () -> placement("deco") != null);
+        add("server offers /ml open", 400, () -> (boolean) callWave("serverHasMaterialLists"));
+        add("open the WaveMatica screen", 1, () -> { mc().setScreen(new GuiSyncmaticaServerPlacementList()); return true; });
+        sleep(40);
+        shot("1-lista");
+        add("press Materials", 1, () -> { callWave("openMaterials", placement("deco")); return true; });
+        add("checklist screen opens", 400, () -> screenIs("ChecklistScreen"));
+        check("focused list is the one of deco", () -> {
+            log("INFO focused list = " + listName());
+            return listName() != null && listName().startsWith("deco");
+        });
+        sleep(40);
+        shot("2-checklist");
+        add("press the first check", 1, () -> press("✔"));
+        add("one material checked", 200, () -> countEntries("done", true) == 1);
+        add("press Claim", 1, () -> press("Claim"));
+        add("one material claimed by me", 200, () -> claimedBy(mc().getSession().getUsername()) == 2);
+        sleep(20);
+        shot("3-checklist-marcada");
+        add("close", 1, () -> { mc().setScreen(null); return true; });
+        add("press Materials again", 1, () -> { callWave("openMaterials", placement("deco")); return true; });
+        add("checklist opens again", 400, () -> screenIs("ChecklistScreen"));
+        check("same list, progress kept", () -> listCount() == 1 && countEntries("done", true) == 1);
+        add("close again", 1, () -> { mc().setScreen(null); return true; });
+        add("Litematica menu: Material Lists available", 200, () -> (boolean) callWave("materialListsAvailable"));
+        add("open Litematica's main menu", 1, () -> { mc().setScreen(new fi.dy.masa.litematica.gui.GuiMainMenu()); return true; });
+        sleep(20);
+        shot("0-menu-litematica");
+        add("press Material Lists", 1, () -> {
+            new ch.endte.syncmatica.litematica.gui.ButtonListenerChangeMenu(
+                    ch.endte.syncmatica.litematica.gui.MainMenuButtonType.MATERIAL_GATHERINGS, mc().currentScreen)
+                    .actionPerformedWithButton(null, 0);
+            return true;
+        });
+        add("checklist opens from Litematica's menu", 200, () -> screenIs("ChecklistScreen"));
+        add("close from the menu", 1, () -> { mc().setScreen(null); return true; });
+        add("/ml open by name", 1, () -> { cmd("ml open deco"); return true; });
+        add("checklist opens by name", 400, () -> screenIs("ChecklistScreen"));
+        add("filter: pending", 1, () -> press("Show: all"));
+        sleep(10);
+        shot("4-pendientes");
+        add("close at the end", 1, () -> { mc().setScreen(null); return true; });
+    }
+
+    private void sinMankeList()
+    {
+        // WaveMatica alone on the client: the server answers in chat instead of opening a screen
+        joined();
+        add("deco listed", 600, () -> placement("deco") != null);
+        add("server offers /ml open", 400, () -> (boolean) callWave("serverHasMaterialLists"));
+        add("press Materials", 1, () -> { callWave("openMaterials", placement("deco")); return true; });
+        add("answer in chat points to /ml status", 200, () -> chat.stream().anyMatch(m -> m.contains("/ml status")));
+        check("no checklist opened", () -> {
+            log("INFO screen = " + (mc().currentScreen == null ? "none" : mc().currentScreen.getClass().getName()));
+            return !screenIs("ChecklistScreen");
+        });
+    }
+
+    private void cerrado()
+    {
+        // anyoneCanOpenShared=false and a player without op: no new lists, the existing one still opens
+        joined();
+        add("share otra", 600, () -> {
+            copyIn("otra.litematic");
+            return share("otra.litematic", "otra", 40);
+        });
+        add("otra listed", 600, () -> placement("otra") != null);
+        add("press Materials on otra", 1, () -> { callWave("openMaterials", placement("otra")); return true; });
+        add("refused: ask an op", 200, () -> chat.stream().anyMatch(m -> m.contains("ask an op")));
+        check("no list for otra", () -> listCount() == 1 && "deco".equals(listName()));
+        add("press Materials on deco", 1, () -> { callWave("openMaterials", placement("deco")); return true; });
+        add("deco still opens", 400, () -> screenIs("ChecklistScreen"));
+        sleep(130);
+        shot("5-cerrado");
+    }
+
+    private void doble()
+    {
+        // an old standalone MankeList (no checklist) in mods/ next to WaveMatica 1.0: it wins, WaveMatica must notice
+        joined();
+        add("server offers /ml open", 400, () -> (boolean) callWave("serverHasMaterialLists"));
+        check("old MankeList detected", () -> (boolean) callWave("olderMankeListTookOver"));
+        check("Material Lists greyed out", () -> !(boolean) callWave("materialListsAvailable"));
+        add("press Materials on deco anyway", 1, () -> { callWave("openMaterials", placement("deco")); return true; });
+        add("answer in chat points to /ml status", 200, () -> chat.stream().anyMatch(m -> m.contains("/ml status")));
+    }
+
+    private void shot(final String name)
+    {
+        add("screenshot " + name, 1, () -> {
+            net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc().runDirectory, name + ".png", mc().getFramebuffer(), t -> { });
+            return true;
+        });
+        sleep(10);
+    }
+
+    private static boolean screenIs(final String simpleName)
+    {
+        return mc().currentScreen != null && mc().currentScreen.getClass().getSimpleName().equals(simpleName);
+    }
+
+    /** Presses the first active vanilla button with exactly this label on the current screen. */
+    private boolean press(final String label)
+    {
+        if (mc().currentScreen == null)
+        {
+            return false;
+        }
+        for (final net.minecraft.client.gui.Element el : mc().currentScreen.children())
+        {
+            if (el instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.active && b.getMessage().getString().equals(label))
+            {
+                b.onPress();
+                return true;
+            }
+        }
+        log("INFO no button '" + label + "'");
+        return false;
+    }
+
+    // MankeList's client state, through reflection (the driver does not compile against it)
+    private static Object mlState(final String method)
+    {
+        try
+        {
+            return Class.forName("xyz.w4ve.mankelist.client.ClientListState").getMethod(method).invoke(null);
+        }
+        catch (Exception e)
+        {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static Object call(final Object o, final String method)
+    {
+        try
+        {
+            final Method m = o.getClass().getMethod(method);
+            m.setAccessible(true);
+            return m.invoke(o);
+        }
+        catch (Exception e)
+        {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static String listName()
+    {
+        final Object list = mlState("getList");
+        return list == null ? null : (String) call(list, "listName");
+    }
+
+    private static int listCount()
+    {
+        return (int) mlState("listCount");
+    }
+
+    private static long countEntries(final String field, final Object value)
+    {
+        final Object list = mlState("getList");
+        if (list == null)
+        {
+            return -1;
+        }
+        return ((List<?>) call(list, "entries")).stream().filter(e -> value.equals(call(e, field))).count();
+    }
+
+    private static long claimedBy(final String who)
+    {
+        return countEntries("claim", who);
     }
 
     // ---------------------------------------------------------------- shared pieces

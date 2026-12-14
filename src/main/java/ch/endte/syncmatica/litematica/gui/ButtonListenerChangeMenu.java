@@ -21,8 +21,9 @@ public class ButtonListenerChangeMenu implements IButtonActionListener {
         GuiBase gui = null;
         switch (type) {
             case MATERIAL_GATHERINGS:
-                LogManager.getLogger().info("Opened Material Gatherings GUI - currently unsupported operation");
-                break;
+                // WaveMatica: the shared material checklist (MankeList, bundled)
+                ch.endte.syncmatica.wavematica.WaveMatica.openChecklist(parent);
+                return;
             case VIEW_SYNCMATICS:
                 gui = new GuiSyncmaticaServerPlacementList();
                 break;

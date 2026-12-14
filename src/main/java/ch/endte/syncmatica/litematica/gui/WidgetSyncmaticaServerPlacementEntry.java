@@ -26,6 +26,8 @@ public class WidgetSyncmaticaServerPlacementEntry extends WidgetListEntryBase<Se
 
     private final ServerPlacement placement;
     private final boolean isOdd;
+    // Left edge of the leftmost button: the name is cut there so no button covers it
+    private final int buttonsLeft;
 
     public WidgetSyncmaticaServerPlacementEntry(final int x, int y, final int width, final int height, final ServerPlacement entry,
                                                 final int listIndex) {
@@ -45,8 +47,17 @@ public class WidgetSyncmaticaServerPlacementEntry extends WidgetListEntryBase<Se
         listener = new ButtonListener(ButtonListener.Type.REMOVE, this);
         addButton(new ButtonGeneric(posX, y, len, 20, text), listener);
 
-        // WaveMatica: the "Materials" button is gone. It was never enabled upstream ("currently unsupported")
-        // and the row needs the room for "Download".
+        // WaveMatica: "Materials" opens the shared material list of this schematic in MankeList (checklist,
+        // claims, Discord board). Only when the server runs MankeList; upstream it never did anything.
+        if (WaveMatica.serverHasMaterialLists())
+        {
+            text = StringUtils.translate("syncmatica.gui.button.material_gathering_placement");
+            len = getStringWidth(text) + 10;
+            posX -= (len + 2);
+            final ButtonGeneric materials = new ButtonGeneric(posX, y, len, 20, text);
+            materials.setHoverStrings(StringUtils.translate("wavematica.gui.hover.materials"));
+            addButton(materials, new ButtonListener(ButtonListener.Type.MATERIAL_GATHERING, this));
+        }
 
         // WaveMatica: "Download" saves a real copy into schematics/ (off when you already have that exact file)
         text = StringUtils.translate("syncmatica.gui.button.download");
@@ -72,6 +83,7 @@ public class WidgetSyncmaticaServerPlacementEntry extends WidgetListEntryBase<Se
 
         final ButtonGeneric button = new MultiTypeButton(posX, y, true, multi);
         addButton(button, null);
+        buttonsLeft = button.getX();
     }
 
     @Override
@@ -90,7 +102,16 @@ public class WidgetSyncmaticaServerPlacementEntry extends WidgetListEntryBase<Se
             RenderUtils.drawRect(x, y, width, height, 0x50FFFFFF);
         }
 
-        final String schematicName = placement.getName();
+        String schematicName = placement.getName();
+        final int room = buttonsLeft - 4 - (x + 20);
+        if (getStringWidth(schematicName) > room)
+        {
+            while (!schematicName.isEmpty() && getStringWidth(schematicName + "...") > room)
+            {
+                schematicName = schematicName.substring(0, schematicName.length() - 1);
+            }
+            schematicName = schematicName + "...";
+        }
         drawString(x + 20, y + 7, 0xFFFFFFFF, schematicName, drawContext);
         drawSubWidgets(mouseX, mouseY, drawContext);
     }
@@ -146,7 +167,7 @@ public class WidgetSyncmaticaServerPlacementEntry extends WidgetListEntryBase<Se
             MATERIAL_GATHERING() {
                 @Override
                 void onAction(final WidgetSyncmaticaServerPlacementEntry placement) {
-                    Syncmatica.LOGGER.info("Opened Material Gatherings GUI - currently unsupported operation");
+                    WaveMatica.openMaterials(placement.placement);
                 }
             };
 

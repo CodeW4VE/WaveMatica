@@ -12,6 +12,8 @@ build/
 out/
 classes/
 libs/
+# WaveMatica: the bundled MankeList jar is part of the source (see libs/README.md)
+!/libs/
 
 # dependencies
 
@@ -58,3 +60,9 @@ qa/driver/build/
 qa/driver/libs/
 qa/driver/launch.args
 qa/driver/run/
+qa/server/.fabric/
+qa/server/libraries/
+qa/server/versions/
+qa/server/config/
+qa/server/*.json
+!qa/server/ops.json

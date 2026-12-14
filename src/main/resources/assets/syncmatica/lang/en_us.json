@@ -1,6 +1,6 @@
 {
     "syncmatica.gui.button.view_syncmatics": "View Syncmatics",
-    "syncmatica.gui.button.material_gatherings": "Material Collections",
+    "syncmatica.gui.button.material_gatherings": "Material Lists",
     "syncmatica.gui.button.load": "Load",
     "syncmatica.gui.button.unload": "Unload",
     "syncmatica.gui.button.remove": "Remove",
@@ -29,6 +29,10 @@
     "wavematica.gui.button.open_folder": "Open schematics folder",
     "wavematica.gui.hover.download": "Save a copy into your schematics folder",
     "wavematica.gui.hover.download_have": "You already have this exact file in your schematics folder",
+    "wavematica.gui.hover.material_lists": "The shared material lists of this server: checklist, claims and who has what",
+    "wavematica.gui.hover.material_lists_old": "An older MankeList jar in your mods folder is taking over: remove it, WaveMatica already includes MankeList",
+    "wavematica.gui.hover.material_lists_off": "This server does not share material lists (it needs WaveMatica or MankeList)",
+    "wavematica.gui.hover.materials": "Shared material list of this schematic: checklist, claims and who has what",
     "wavematica.message.saved": "Saved to schematics/%s",
     "wavematica.error.save_failed": "Could not save the file: %s"
 }

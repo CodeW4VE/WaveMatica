@@ -35,7 +35,7 @@ public final class WaveMatica
      * the server then asks for our feature list, exactly as it does with sakura.5
      * ("0.3.14-sakura.5"). A plain "0.1.0" would be read as Syncmatica 0.1 and lose features.
      */
-    public static final String PROTOCOL_VERSION = "0.3.14-wavematica.0.1.0";
+    public static final String PROTOCOL_VERSION = "0.3.14-wavematica.1.0.0";
 
     // hashes waiting for a download to finish, and what to do then
     private static final Set<UUID> PENDING_LOAD = ConcurrentHashMap.newKeySet();
@@ -244,6 +244,82 @@ public final class WaveMatica
         catch (Exception e)
         {
             return false;
+        }
+    }
+
+    /**
+     * The material list lives in MankeList (server side). Its /ml command tree reaches the client
+     * with the rest of the commands, so "the server has /ml open" is the whole check: no packet,
+     * no dependency on MankeList.
+     */
+    public static boolean serverHasMaterialLists()
+    {
+        final net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (mc.getNetworkHandler() == null)
+        {
+            return false;
+        }
+        final com.mojang.brigadier.tree.CommandNode<?> ml = mc.getNetworkHandler().getCommandDispatcher().getRoot().getChild("ml");
+        return ml != null && ml.getChild("open") != null;
+    }
+
+    /** The material list half (MankeList, bundled in the jar) is there, has the checklist, and the server runs it too. */
+    public static boolean materialListsAvailable()
+    {
+        return hasChecklist() && serverHasMaterialLists();
+    }
+
+    /**
+     * A separate MankeList jar in mods/ wins over the bundled one even when it is older (Fabric prefers the top-level
+     * jar), and MankeList before 1.0.2 has no checklist screen.
+     */
+    public static boolean olderMankeListTookOver()
+    {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("mankelist") && !hasChecklist();
+    }
+
+    private static boolean hasChecklist()
+    {
+        try
+        {
+            Class.forName("xyz.w4ve.mankelist.client.ChecklistScreen");
+            return true;
+        }
+        catch (final ClassNotFoundException e)
+        {
+            return false;
+        }
+    }
+
+    /**
+     * Opens MankeList's checklist on whatever lists the server is sharing. Through reflection: MankeList is a separate
+     * module bundled in the jar, and WaveMatica builds without it.
+     */
+    public static void openChecklist(final net.minecraft.client.gui.screen.Screen parent)
+    {
+        try
+        {
+            final Class<?> screen = Class.forName("xyz.w4ve.mankelist.client.ChecklistScreen");
+            final Object gui = screen.getConstructor(net.minecraft.client.gui.screen.Screen.class).newInstance(parent);
+            net.minecraft.client.MinecraftClient.getInstance().setScreen((net.minecraft.client.gui.screen.Screen) gui);
+        }
+        catch (final Exception e)
+        {
+            Syncmatica.LOGGER.warn("WaveMatica: could not open the material checklist", e);
+        }
+    }
+
+    /**
+     * "Materials": asks MankeList for the list of this shared schematic (made on the spot the first
+     * time) by its hash, the name the server stores the file under. MankeList answers by opening
+     * its checklist screen; without MankeList on this client it answers in chat.
+     */
+    public static void openMaterials(final ServerPlacement placement)
+    {
+        final net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (mc.getNetworkHandler() != null)
+        {
+            mc.getNetworkHandler().sendChatCommand("ml open " + placement.getHash());
         }
     }
 

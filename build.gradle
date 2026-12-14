@@ -3,6 +3,11 @@ plugins {
 }
 
 repositories {
+	// libs/mankelist-<version>.jar as a module, so Loom can nest it
+	exclusiveContent {
+		forRepository { flatDir { dirs 'libs' } }
+		filter { includeGroup 'local' }
+	}
 	maven { url = 'https://masa.dy.fi/maven' }
 	maven { url = 'https://maven.fallenbreath.me/releases' }
 	maven { url = 'https://maven.terraformersmc.com/releases/' }
@@ -33,6 +38,10 @@ dependencies {
 	// Lucko Permissions API
 	modImplementation include("me.lucko:fabric-permissions-api:${project.fabric_permissions_api_version}")
 	modCompileOnly "com.terraformersmc:modmenu:${project.mod_menu_version}"
+
+	// WaveMatica 1.0: the shared material list (MankeList, MIT) rides inside the jar. Its code lives in
+	// github.com/CodeW4VE/MankeList; the jar in libs/ is its 1.21 build (see libs/README.md).
+	include "local:mankelist:${project.mankelist_version}"
 //	modRuntimeOnly 'me.fallenbreath:mixin-auditor:0.1.0'
 }
 
