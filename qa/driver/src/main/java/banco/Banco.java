@@ -19,6 +19,9 @@ import ch.endte.syncmatica.data.ServerPlacement;
 import ch.endte.syncmatica.litematica.IIDContainer;
 import ch.endte.syncmatica.litematica.LitematicManager;
 import ch.endte.syncmatica.litematica.gui.GuiSyncmaticaServerPlacementList;
+import ch.endte.syncmatica.litematica.gui.IGuiBase;
+import ch.endte.syncmatica.wavematica.items.GuiItemVerifier;
+import ch.endte.syncmatica.wavematica.items.ItemVerifier;
 import fi.dy.masa.litematica.data.DataManager;
 import fi.dy.masa.litematica.data.SchematicHolder;
 import fi.dy.masa.litematica.schematic.LitematicaSchematic;
@@ -47,6 +50,7 @@ public class Banco implements ClientModInitializer
     private int sleep = 0;
     private Path out;
     private boolean finished = false;
+    private boolean hidden = false;
     private BlockPos home;
     private Class<?> wave;
     private final List<String> chat = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -80,6 +84,9 @@ public class Banco implements ClientModInitializer
             case "sinmankelist" -> sinMankeList();
             case "cerrado" -> cerrado();
             case "doble" -> doble();
+            case "items" -> new Items().items();
+            case "itemssinservux" -> new Items().itemsSinServux();
+            case "itemslocal" -> new Items().itemsLocal();
             default -> log("FAIL unknown script " + script);
         }
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((msg, overlay) -> chat.add(msg.getString()));
@@ -110,7 +117,7 @@ public class Banco implements ClientModInitializer
         add("open the WaveMatica screen", 1, () -> { mc().setScreen(new GuiSyncmaticaServerPlacementList()); return true; });
         sleep(40);
         add("close the screen", 1, () -> { mc().setScreen(null); return true; });
-        add("open folder button", 1, () -> { callWave("openSchematicsFolder"); return true; });
+        add("open folder button", 1, () -> { if (System.getenv("BANCO_OCULTO") == null) { callWave("openSchematicsFolder"); } return true; });
         check("download enabled (no own copy yet)", () -> !(boolean) callWave("hasOwnCopy", placement("bedbot")));
         add("press Download", 1, () -> { callWave("saveCopy", placement("bedbot")); return true; });
         add("schematics/bedbot.litematic appears", 200, () -> Files.isRegularFile(schem().resolve("bedbot.litematic")));
@@ -268,6 +275,220 @@ public class Banco implements ClientModInitializer
         check("Material Lists greyed out", () -> !(boolean) callWave("materialListsAvailable"));
         add("press Materials on deco anyway", 1, () -> { callWave("openMaterials", placement("deco")); return true; });
         add("answer in chat points to /ml status", 200, () -> chat.stream().anyMatch(m -> m.contains("/ml status")));
+    }
+
+    /** The Items section of the verifier. Apart, so the driver still loads with the original Syncmatica. */
+    private final class Items
+    {
+        private static final String STICKS = ",{Slot:1b,id:stick,count:1},{Slot:2b,id:stick,count:1},{Slot:3b,id:stick,count:1},{Slot:4b,id:stick,count:1}";
+        // same thing with renamed sticks: names must not count
+        private static final String RENAMED = STICKS.replace("count:1}", "count:1,components:{custom_name:'\"filler\"'}}");
+
+        private void items()
+        {
+            joined();
+            add("remember where", 1, () -> { write("base.txt", home.getX() + " " + home.getY() + " " + home.getZ()); return true; });
+            add("build the world side", 1, () -> {
+                cmd("gamemode creative");
+                set(0, 0, "hopper{Items:[{Slot:0b,id:quartz,count:41}" + RENAMED + "]}");
+                set(1, 0, "hopper{Items:[{Slot:0b,id:gold_ingot,count:41}" + STICKS + "]}");
+                set(2, 0, "hopper{Items:[{Slot:0b,id:iron_ingot,count:40}" + STICKS + "]}");
+                set(3, 0, "chest{Items:[{Slot:0b,id:dirt,count:9}]}");
+                set(4, 0, "barrel[facing=up]");
+                set(6, 0, "chest{Items:[{Slot:0b,id:shulker_box,count:1,components:{container:[{slot:0,item:{id:diamond,count:5}}]}}]}");
+                set(7, 0, "trapped_chest{Items:[{Slot:0b,id:shulker_box,count:1,components:{container:[{slot:0,item:{id:diamond,count:4}}]}}]}");
+                set(8, 0, "furnace{Items:[{Slot:1b,id:coal,count:8}]}");
+                set(10, 0, "chest[type=left]{Items:[{Slot:3b,id:gold_ingot,count:7}]}");
+                set(11, 0, "chest[type=right]");
+                set(0, -2, "hopper{Items:[{Slot:0b,id:quartz,count:41}" + STICKS + "]}");
+                return true;
+            });
+            sleep(40);
+            placeItems();
+            add("open the verifier", 1, () -> { mc().setScreen(new fi.dy.masa.litematica.gui.GuiSchematicVerifier(selected())); return true; });
+            add("press Items", 1, () -> pressMasa("Items"));
+            check("Items section opens", () -> screenIs("GuiItemVerifier"));
+            add("press Start", 1, () -> pressMasa("Start"));
+            add("schematic containers found", 400, () -> iv() != null && iv().chunksLeft() == 0 && iv().total() == 10);
+            sleep(30);
+            check("sync off: nothing is judged", () -> counts("0 0 0 0 10 0"));
+            shot("i1-sync-apagado");
+            add("press Turn on Entity Data Sync", 1, () -> pressMasa("Turn on"));
+            add("Servux found", 200, () -> ItemVerifier.source() == ItemVerifier.Source.SERVUX);
+            add("every container answered", 400, () -> iv().count(ItemVerifier.Status.WAITING) == 0);
+            check("3 red, 1 yellow, 1 not built, 5 right", () -> counts("3 1 0 1 0 5"));
+            check("renamed filler is fine", () -> is(0, 0, "OK"));
+            check("other item, same amount: yellow", () -> is(1, 0, "WRONG_ITEM"));
+            check("other amount: red", () -> is(2, 0, "WRONG_AMOUNT"));
+            check("empty in the schematic: ignored", () -> at(3, 0) == null && at(11, 0) == null);
+            check("empty barrel: red, 2 slots", () -> is(4, 0, "WRONG_AMOUNT") && at(4, 0).diffs().size() == 2);
+            check("missing dropper: not built", () -> is(5, 0, "NOT_BUILT"));
+            check("same shulker: right", () -> is(6, 0, "OK"));
+            check("shulker with other contents: red", () -> is(7, 0, "WRONG_AMOUNT"));
+            check("furnace and double chest: right", () -> is(8, 0, "OK") && is(10, 0, "OK"));
+            check("below Y -60: right", () -> is(0, -2, "OK"));
+            sleep(20);
+            shot("i2-lista");
+            add("filter: different item", 1, () -> pressMasa("Different item"));
+            sleep(5);
+            shot("i3-amarillos");
+            add("filter: all", 1, () -> pressMasa("All"));
+            add("back to the blocks", 1, () -> pressMasa("< Blocks"));
+            check("Items button shows 4", () -> labels().stream().anyMatch(l -> l.startsWith("Items") && l.contains("(4)")));
+            sleep(20);
+            shot("i4-verificador");
+            add("close", 1, () -> { mc().setScreen(null); return true; });
+            add("stand back and look", 1, () -> { cmd("tp @s " + (home.getX() + 8.5) + " " + (home.getY() + 3) + " " + (home.getZ() - 5.5) + " 0 30"); return true; });
+            sleep(40);
+            shot("i5-mundo");
+            check("4 boxes in the world", () -> boxes() == 4);
+            add("pick one container", 1, () -> { iv().toggleSelected(at(2, 0)); return true; });
+            check("only that box", () -> boxes() == 1);
+            add("unpick it", 1, () -> { iv().toggleSelected(at(2, 0)); return true; });
+            add("fix the yellow one", 1, () -> { cmd("item replace block " + xyz(1, 0) + " container.0 with iron_ingot 41"); return true; });
+            add("it clears up on its own", 100, () -> is(1, 0, "OK"));
+            add("build the dropper", 1, () -> { set(5, 0, "dropper[facing=up]{Items:[{Slot:0b,id:cobblestone,count:1}]}"); return true; });
+            add("it counts as right", 100, () -> is(5, 0, "OK"));
+            check("3 red left", () -> counts("3 0 0 0 0 7"));
+            add("spoil a right one", 1, () -> { set(8, 0, "furnace{Items:[{Slot:1b,id:coal,count:3}]}"); return true; });
+            sleep(20);
+            add("recheck", 1, () -> { iv().recheck(); return true; });
+            add("now it is red", 100, () -> is(8, 0, "WRONG_AMOUNT"));
+            add("reset the verifier", 1, () -> { selected().getSchematicVerifier().reset(); return true; });
+            check("items gone too", () -> iv() == null && boxes() == 0);
+        }
+
+        private void itemsSinServux()
+        {
+            joined();
+            add("same place", 1, () -> { home = readBase(); return true; });
+            placeItems();
+            add("sync on", 1, () -> { fi.dy.masa.litematica.config.Configs.Generic.ENTITY_DATA_SYNC.setBooleanValue(true); return true; });
+            add("open Items", 1, () -> { mc().setScreen(new GuiItemVerifier(selected())); return true; });
+            add("press Start", 1, () -> pressMasa("Start"));
+            add("schematic containers found", 400, () -> iv() != null && iv().chunksLeft() == 0 && iv().total() == 10);
+            sleep(300);
+            check("no Servux: nothing is judged", () -> ItemVerifier.source() == ItemVerifier.Source.NO_SERVUX && counts("0 0 0 0 10 0"));
+            shot("i6-sin-servux");
+        }
+
+        private void itemsLocal()
+        {
+            // a copy of the server world, after `items`: 3 red, the furnace left with 3 coal
+            add("join single player", 2400, () -> mc().world != null && mc().player != null && mc().getServer() != null);
+            add("same place", 1, () -> { home = readBase(); return true; });
+            sleep(40);
+            placeItems();
+            add("open Items", 1, () -> { mc().setScreen(new GuiItemVerifier(selected())); return true; });
+            add("press Start", 1, () -> pressMasa("Start"));
+            add("every container answered", 600, () -> iv() != null && iv().chunksLeft() == 0 && iv().total() == 10 && iv().count(ItemVerifier.Status.WAITING) == 0);
+            sleep(20);
+            add("statuses", 1, () -> { iv().entries().forEach(e -> log("INFO " + e.pos.toShortString() + " " + e.state.getBlock() + " " + e.status())); return true; });
+            check("single player: 4 red, 6 right", () -> counts("4 0 0 0 0 6"));
+            shot("i7-local");
+        }
+
+        private void placeItems()
+        {
+            add("load the placement", 100, () -> {
+                copyIn("items.litematic");
+                final LitematicaSchematic s = SchematicHolder.getInstance().getOrLoad(schem().resolve("items.litematic").toFile());
+                final SchematicPlacement sp = SchematicPlacement.createFor(s, home.add(3, 0, 0), "items", true, true);
+                DataManager.getSchematicPlacementManager().addSchematicPlacement(sp, false);
+                DataManager.getSchematicPlacementManager().setSelectedSchematicPlacement(sp);
+                return true;
+            });
+            sleep(60);
+        }
+
+        private static SchematicPlacement selected()
+        {
+            return DataManager.getSchematicPlacementManager().getSelectedSchematicPlacement();
+        }
+
+        private static ItemVerifier iv()
+        {
+            return ItemVerifier.get(selected().getSchematicVerifier());
+        }
+
+        private static int boxes()
+        {
+            return selected().getSchematicVerifier().getSelectedMismatchPositionsForRender().size();
+        }
+
+        private String xyz(final int x, final int y)
+        {
+            final BlockPos p = home.add(3 + x, y, 0);
+            return p.getX() + " " + p.getY() + " " + p.getZ();
+        }
+
+        private void set(final int x, final int y, final String block)
+        {
+            cmd("setblock " + xyz(x, y) + " " + block);
+        }
+
+        private ItemVerifier.Entry at(final int x, final int y)
+        {
+            return iv().entries().stream().filter(e -> e.pos.equals(home.add(3 + x, y, 0))).findFirst().orElse(null);
+        }
+
+        private boolean is(final int x, final int y, final String status)
+        {
+            return at(x, y).status().name().equals(status);
+        }
+
+        /** red, yellow, no answer, not built, waiting, right */
+        private boolean counts(final String want)
+        {
+            final String have = java.util.Arrays.stream(ItemVerifier.Status.values()).map(st -> "" + iv().count(st)).collect(java.util.stream.Collectors.joining(" "));
+            if (!have.equals(want))
+            {
+                log("INFO counts " + have + ", wanted " + want);
+            }
+            return have.equals(want);
+        }
+
+        private static Object field(final Object o, final String name) throws Exception
+        {
+            final java.lang.reflect.Field f = fi.dy.masa.malilib.gui.button.ButtonBase.class.getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(o);
+        }
+
+        private static List<String> labels()
+        {
+            return ((IGuiBase) mc().currentScreen).getButtons().stream().map(b -> {
+                try { return ((String) field(b, "displayString")).replaceAll("\u00a7.", ""); } catch (Exception e) { return ""; }
+            }).toList();
+        }
+
+        /** Presses the first malilib button whose label starts like this, exactly as a click would. */
+        private boolean pressMasa(final String start)
+        {
+            final int i = java.util.stream.IntStream.range(0, labels().size()).filter(n -> labels().get(n).startsWith(start)).findFirst().orElse(-1);
+            if (i < 0)
+            {
+                log("INFO no button " + start + " in " + labels());
+                return false;
+            }
+            final var b = ((IGuiBase) mc().currentScreen).getButtons().get(i);
+            return b.onMouseClicked(b.getX() + 2, b.getY() + 2, 0);
+        }
+
+        private static void write(final String file, final String text)
+        {
+            try { Files.writeString(Path.of(System.getenv("BANCO_OUT")).resolveSibling(file), text); } catch (Exception e) { throw new RuntimeException(e); }
+        }
+
+        private static BlockPos readBase()
+        {
+            try
+            {
+                final String[] p = Files.readString(Path.of(System.getenv("BANCO_OUT")).resolveSibling("base.txt")).trim().split(" ");
+                return new BlockPos(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));
+            }
+            catch (Exception e) { throw new RuntimeException(e); }
+        }
     }
 
     private void shot(final String name)
@@ -581,6 +802,11 @@ public class Banco implements ClientModInitializer
 
     private void tick(final MinecraftClient client)
     {
+        if (System.getenv("BANCO_OCULTO") != null && !hidden)
+        {
+            hidden = true;
+            org.lwjgl.glfw.GLFW.glfwHideWindow(client.getWindow().getHandle());
+        }
         if (finished)
         {
             return;

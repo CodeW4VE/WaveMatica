@@ -16,7 +16,10 @@
 		"MixinGuiPlacementConfiguration",
 		"MixinSubregionPlacement",
 		"MixinSchematicPlacementManager",
-		"MixinSchematicPlacementManagerClear"
+		"MixinSchematicPlacementManagerClear",
+		"MixinSchematicVerifier",
+		"MixinEntitiesDataStorage",
+		"MixinGuiSchematicVerifier"
 	],
 	"server": [],
 	"injectors": {

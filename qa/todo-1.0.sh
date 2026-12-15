@@ -3,7 +3,7 @@
 # Uso: ./todo-1.0.sh            (para el server antes con: kill $(pgrep -f "jars/fabric-server[.]jar"))
 set -u
 B=$(cd "$(dirname "$0")" && pwd)
-W=$HOME/Proyectos/wavematica/build/libs/wavematica-1.0.0+1.21.jar; S=$B/jars/syncmatica-fabric-1.21-0.3.14-sakura.5.jar
+W=$HOME/Proyectos/wavematica/build/libs/wavematica-1.1.0+1.21.jar; S=$B/jars/syncmatica-fabric-1.21-0.3.14-sakura.5.jar
 rm -rf $B/server/world $B/server/syncmatics $B/server/config $B/clientes $B/resultados
 mkdir -p $B/clientes/viejo/schematics $B/clientes/nuevo2/schematics $B/server/syncmatics
 cp $B/schems/bedbot.litematic $B/clientes/viejo/schematics/

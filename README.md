@@ -21,6 +21,23 @@ stocking areas and a self-updating Discord board. See its README for the command
 For material lists the **server needs WaveMatica too** (or MankeList next to regular Syncmatica). Without it everything
 else works and the material buttons just stay hidden or greyed out.
 
+## Items in the Schematic Verifier (new in 1.1)
+
+Litematica's Schematic Verifier only looks at blocks: an empty item filter counts as correct. WaveMatica adds an
+**Items** section to it that checks what is inside every container the schematic has items in, slot by slot:
+
+- **Red**: the amount is different (an empty slot included).
+- **Yellow**: the amount is right but it is another item.
+- Renamed items count as the same item, and what is inside shulker boxes is compared too.
+- Containers that are empty in the schematic are ignored.
+
+It runs when you press Start in the verifier, marks the wrong containers in the world, and the ones next to you clear up
+as you fix them. A container the server did not answer for shows as **not checked**, never as empty.
+
+Only your client needs WaveMatica for this, for any placement, shared or not. The server needs
+[Servux](https://modrinth.com/mod/servux), and Litematica's `entityDataSync` has to be on (the Items section has a
+button for it). In single player it needs neither.
+
 ## What else is different from Syncmatica
 
 - **No more copies in `schematics/sync/`.** When a shared placement is loaded, WaveMatica first looks in your
