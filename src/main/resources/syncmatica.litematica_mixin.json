@@ -19,7 +19,12 @@
 		"MixinSchematicPlacementManagerClear",
 		"MixinSchematicVerifier",
 		"MixinEntitiesDataStorage",
-		"MixinGuiSchematicVerifier"
+		"MixinGuiSchematicVerifier",
+		"MixinMaterialListEntry",
+		"MixinMaterialListSchematic",
+		"MixinTaskCountBlocksBase",
+		"MixinGuiMaterialList",
+		"MixinWidgetMaterialListEntry"
 	],
 	"server": [],
 	"injectors": {

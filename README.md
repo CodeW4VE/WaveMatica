@@ -38,6 +38,22 @@ Only your client needs WaveMatica for this, for any placement, shared or not. Th
 [Servux](https://modrinth.com/mod/servux), and Litematica's `entityDataSync` has to be on (the Items section has a
 button for it). In single player it needs neither.
 
+## Container items and entities in the material list (new in 1.2)
+
+Litematica's own material list only counts blocks. WaveMatica adds to it:
+
+- **Container items**: whatever the schematic has inside chests, hoppers, barrels, chest minecarts... Shulker boxes count
+  along with what is inside them.
+- **Entities**: minecarts, boats, armor stands, item frames, paintings, end crystals... with what they hold or wear. Mobs
+  and dropped items are left out.
+
+They share the row of the block if it is the same item, and a chest or a minecart icon next to the counts says how many go
+where (when the window is wide enough). Each has its own switch on the screen, both on by default.
+
+Missing compares with the world: entities near you, and what your containers already hold. For that second part the server
+needs [Servux](https://modrinth.com/mod/servux) and Litematica's `entityDataSync` has to be on; otherwise container items
+stay as missing. In single player it needs neither. The shared checklist (`Shift+K`) still counts blocks only.
+
 ## What else is different from Syncmatica
 
 - **No more copies in `schematics/sync/`.** When a shared placement is loaded, WaveMatica first looks in your

@@ -87,6 +87,9 @@ public class Banco implements ClientModInitializer
             case "items" -> new Items().items();
             case "itemssinservux" -> new Items().itemsSinServux();
             case "itemslocal" -> new Items().itemsLocal();
+            case "extras" -> new Items().extras(true, false);
+            case "extraslocal" -> new Items().extras(false, true);
+            case "extrassinservux" -> new Items().extras(false, false);
             default -> log("FAIL unknown script " + script);
         }
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((msg, overlay) -> chat.add(msg.getString()));
@@ -388,11 +391,178 @@ public class Banco implements ClientModInitializer
             shot("i7-local");
         }
 
+        // ---------------------------------------------------------------- the material list (1.2)
+
+        /** Container items and entities in Litematica's material list. Half of schems/extras.litematic is built. */
+        private void extras(final boolean servux, final boolean local)
+        {
+            if (local)
+            {
+                add("join single player", 2400, () -> mc().world != null && mc().player != null && mc().getServer() != null);
+                add("same place", 1, () -> { home = readBase(); return true; });
+                sleep(40);
+            }
+            else
+            {
+                joined();
+                if (servux)
+                {
+                    add("remember where", 1, () -> { write("base.txt", home.getX() + " " + home.getY() + " " + home.getZ()); return true; });
+                    add("build half of it", 1, () -> {
+                        cmd("gamemode creative");
+                        set(0, 0, "chest[facing=north]{Items:[{Slot:3b,id:stick,count:12},{Slot:4b,id:diamond,count:9}]}");
+                        set(7, 1, "air");
+                        cmd("setblock " + at3(7, 1, 3) + " stone");
+                        summon("minecart", 0.5, 0, 2.5, "");
+                        summon("minecart", 2.5, 0, 2.5, "");
+                        summon("chest_minecart", 3.5, 0, 1.5, "{Items:[{Slot:8b,id:gold_ingot,count:4}]}");
+                        summon("armor_stand", 5.5, 0, 0.5, "");
+                        summon("item_frame", 7.5, 1.5, 2.97, "{Facing:2b,Item:{id:clock,count:1}}");
+                        summon("minecart", 0.5, 0, 12.5, ""); // outside: must not count
+                        return true;
+                    });
+                }
+                else
+                {
+                    add("same place", 1, () -> { home = readBase(); return true; });
+                }
+                sleep(40);
+            }
+            placeItems("extras.litematic");
+            add("sync off", 1, () -> { sync(false); return true; });
+            if (servux)
+            {
+                count("sync off");
+                check("sync off: what the chests hold is still missing", () -> row("stick", 30, 30) && row("gold_ingot", 10, 10));
+                add("sync on", 1, () -> { sync(true); return true; });
+                add("Servux found", 200, () -> ItemVerifier.source() == ItemVerifier.Source.SERVUX);
+            }
+            else
+            {
+                add("sync on", 1, () -> { sync(true); return true; });
+            }
+            count("sync on");
+            final boolean asks = servux || local;
+            check("30 sticks in the chest, 12 there", () -> row("stick", 30, asks ? 18 : 30));
+            check("block and container items share a row", () -> row("chest", 3, 2));
+            check("shulker box and what is inside", () -> row("shulker_box", 1, 1));
+            check("diamonds elsewhere do not count", () -> row("diamond", 5, 5));
+            check("minecarts, one with a rider", () -> row("minecart", 4, 2));
+            check("chest minecart and its cargo", () -> row("chest_minecart", 1, 0) && row("gold_ingot", 10, asks ? 6 : 10));
+            check("armor stands and what they wear", () -> row("armor_stand", 2, 1) && row("diamond_helmet", 1, 1));
+            check("item frames and what they show", () -> row("item_frame", 1, 0) && row("clock", 1, 0) && row("glow_item_frame", 1, 1));
+            check("blocks as always", () -> row("stone", 1, 0) && row("barrel", 1, 1));
+            check("no mobs, no dropped items", () -> list().size() == 14);
+            if (!servux)
+            {
+                return;
+            }
+            add("open the list", 1, () -> { mc().setScreen(new fi.dy.masa.litematica.gui.GuiMaterialList(selected().getMaterialList())); return true; });
+            sleep(10);
+            sleep(300); // the toasts cover the buttons
+            shot("m1-lista");
+            add("wide window", 1, () -> { scale(1); return true; });
+            sleep(10);
+            shot("m2-ancha");
+            add("switch containers off", 1, () -> pressMasa("Container items"));
+            add("only blocks and entities", 200, () -> list().stream().noneMatch(e -> is(e, "stick")) && row("chest", 1, 0) && row("minecart", 4, 2));
+            check("no cargo either", () -> list().stream().noneMatch(e -> is(e, "gold_ingot")));
+            add("switch entities off", 1, () -> pressMasa("Entities"));
+            add("only blocks: Litematica's own list", 200, () -> list().size() == 3 && row("chest", 1, 0) && row("barrel", 1, 1));
+            sleep(5);
+            shot("m3-apagado");
+            check("switches saved", () -> {
+                try { return Files.readString(gameDir().resolve("config/wavematica/materials.json")).equals("{\"containers\":false,\"entities\":false}"); }
+                catch (Exception e) { return false; }
+            });
+            add("both on again", 1, () -> pressMasa("Container items") && pressMasa("Entities"));
+            add("everything is back", 200, () -> list().size() == 14 && row("stick", 30, 18));
+            add("list of the file, not placed", 1, () -> {
+                final var m = new fi.dy.masa.litematica.materials.MaterialListSchematic(selected().getSchematic(), true);
+                mc().setScreen(new fi.dy.masa.litematica.gui.GuiMaterialList(m));
+                file = m.getMaterialsAll();
+                return true;
+            });
+            check("same totals, all missing", () -> file.size() == 14 && row(file, "stick", 30, 30) && row(file, "chest", 3, 3)
+                    && row(file, "minecart", 4, 4) && row(file, "diamond", 5, 5) && row(file, "gold_ingot", 10, 10)
+                    && row(file, "armor_stand", 2, 2) && row(file, "clock", 1, 1) && row(file, "diamond_helmet", 1, 1));
+            sleep(10);
+            shot("m4-archivo");
+            add("normal window", 1, () -> { scale(0); mc().setScreen(null); return true; });
+        }
+
+        private List<fi.dy.masa.litematica.materials.MaterialListEntry> file = List.of();
+
+        private static void sync(final boolean on)
+        {
+            fi.dy.masa.litematica.config.Configs.Generic.ENTITY_DATA_SYNC.setBooleanValue(on);
+        }
+
+        private static void scale(final int scale)
+        {
+            mc().options.getGuiScale().setValue(scale);
+            mc().onResolutionChanged();
+        }
+
+        private void count(final String when)
+        {
+            add("count, " + when, 1, () -> {
+                final var m = selected().getMaterialList();
+                m.setMaterialListEntries(List.of());
+                m.reCreateMaterialList();
+                return true;
+            });
+            add("list ready, " + when, 400, () -> !list().isEmpty());
+            check("INFO", () -> {
+                list().forEach(e -> log("INFO " + e.getStack().getItem() + " " + e.getCountTotal() + " missing " + e.getCountMissing()));
+                return true;
+            });
+        }
+
+        private static List<fi.dy.masa.litematica.materials.MaterialListEntry> list()
+        {
+            return selected().getMaterialList().getMaterialsAll();
+        }
+
+        private static boolean is(final fi.dy.masa.litematica.materials.MaterialListEntry e, final String item)
+        {
+            return net.minecraft.registry.Registries.ITEM.getId(e.getStack().getItem()).getPath().equals(item);
+        }
+
+        private static boolean row(final String item, final int total, final int missing)
+        {
+            return row(list(), item, total, missing);
+        }
+
+        private static boolean row(final List<fi.dy.masa.litematica.materials.MaterialListEntry> list, final String item, final int total, final int missing)
+        {
+            return list.stream().filter(e -> is(e, item)).map(e -> e.getCountTotal() + "/" + e.getCountMissing()).toList().equals(List.of(total + "/" + missing));
+        }
+
+        private String at3(final int x, final int y, final int z)
+        {
+            final BlockPos p = home.add(3 + x, y, z);
+            return p.getX() + " " + p.getY() + " " + p.getZ();
+        }
+
+        private void summon(final String entity, final double x, final double y, final double z, final String nbt)
+        {
+            cmd("summon " + entity + " " + (home.getX() + 3 + x) + " " + (home.getY() + y) + " " + (home.getZ() + z) + (nbt.isEmpty() ? "" : " " + nbt));
+        }
+
         private void placeItems()
         {
+            placeItems("items.litematic");
+        }
+
+        private void placeItems(final String schematic)
+        {
             add("load the placement", 100, () -> {
-                copyIn("items.litematic");
-                final LitematicaSchematic s = SchematicHolder.getInstance().getOrLoad(schem().resolve("items.litematic").toFile());
+                // Litematica brings back the placement of the run before, and its entities would count twice
+                log("INFO placements from before: " + DataManager.getSchematicPlacementManager().getAllSchematicsPlacements().size());
+                DataManager.getSchematicPlacementManager().clear();
+                copyIn(schematic);
+                final LitematicaSchematic s = SchematicHolder.getInstance().getOrLoad(schem().resolve(schematic).toFile());
                 final SchematicPlacement sp = SchematicPlacement.createFor(s, home.add(3, 0, 0), "items", true, true);
                 DataManager.getSchematicPlacementManager().addSchematicPlacement(sp, false);
                 DataManager.getSchematicPlacementManager().setSelectedSchematicPlacement(sp);

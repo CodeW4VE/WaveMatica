@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Guiones de la sección Items del verificador, en Windows con Git Bash (sin Xvfb: el driver esconde la ventana).
-# Antes: bajar_jars.py, hacer_items.py, el jar en driver/libs/ y `../gradlew -p driver bancoLaunch`.
+# Guiones de la sección Items del verificador y de los extras de la material list, en Windows con Git Bash (sin Xvfb: el driver esconde la ventana).
+# Antes: bajar_jars.py, hacer_items.py, hacer_extras.py, el jar en driver/libs/ y `../gradlew -p driver bancoLaunch`.
 # items (server con Servux), itemslocal (un jugador, copia de ese mundo) e itemssinservux (server sin Servux).
 set -u
 B=$(cd "$(dirname "$0")" && pwd -W)
@@ -24,12 +24,16 @@ cliente() { # cliente <guion> <argumentos de quickPlay...>
   echo "salida $?" >> "$B/resultados/$guion.txt"; echo "== $guion"; cat "$B/resultados/$guion.txt"
 }
 
-server "$B"/jars/servux*
-cliente items --quickPlayMultiplayer 127.0.0.1:25599
-parar
-mkdir -p "$B/clientes/items/saves"; cp -r "$B/server/world" "$B/clientes/items/saves/mundo"
-cliente itemslocal --quickPlaySingleplayer mundo
-server
-cliente itemssinservux --quickPlayMultiplayer 127.0.0.1:25599
-parar
+for g in ${*:-items extras}; do  # items, extras o los dos
+  rm -rf "$B/server/world" "$B/clientes/items"
+  server "$B"/jars/servux*
+  cliente $g --quickPlayMultiplayer 127.0.0.1:25599
+  parar
+  mkdir -p "$B/clientes/items/saves"; cp -r "$B/server/world" "$B/clientes/items/saves/mundo"
+  cliente ${g}local --quickPlaySingleplayer mundo
+  server
+  cliente ${g}sinservux --quickPlayMultiplayer 127.0.0.1:25599
+  parar
+  mkdir -p "$B/resultados/fotos"; cp "$B"/clientes/items/screenshots/*.png "$B/resultados/fotos/" 2>/dev/null
+done
 echo "=== resumen"; grep -h "^FAIL" "$B"/resultados/*.txt; grep -c "^OK" "$B"/resultados/*.txt

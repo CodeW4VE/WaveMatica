@@ -23,6 +23,9 @@ Sección Items del verificador (1.1): `hacer_items.py` (pide `pip install litema
 `items` (server con Servux), `itemslocal` (un jugador, con una copia de ese mundo) e `itemssinservux` (server sin Servux:
 nada se da por vacío). En Windows los corre todos `./items-windows.sh`, sin Xvfb: el driver esconde la ventana.
 
+Extras de la material list (1.2): `hacer_extras.py` arma `schems/extras.litematic` (cofres, carritos, armor stands, marcos,
+una vaca que no tiene que salir). Guiones `extras`, `extraslocal` y `extrassinservux`, con el mismo `./items-windows.sh extras`.
+
 WaveMatica 1.0 (MankeList adentro del jar): `./todo-1.0.sh` pone WaveMatica 1.0 también en el **server** (en vez del
 Syncmatica original) y corre `viejo1`, `nuevo1`, `nuevo2`, `viejo2`, `materiales` (que también prueba el botón
 "Material Lists" del menú de Litematica) y `doble` (un MankeList 1.0.1 suelto en `mods/` le gana al de adentro: el botón
