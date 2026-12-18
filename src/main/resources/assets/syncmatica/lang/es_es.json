@@ -1,0 +1,17 @@
+{
+    "wavematica.gui.button.open_folder": "Abrir carpeta de schematics",
+    "wavematica.gui.hover.open_folder": "Abre la carpeta schematics de este Minecraft (los .litematic que cargas y compartes)",
+    "wavematica.update.available": "Salió WaveMatica %s.",
+    "wavematica.update.required": "Tu WaveMatica es demasiado viejo: salió la %s.",
+    "wavematica.update.click": "[Actualizar]",
+    "wavematica.update.button": "Actualizar WaveMatica",
+    "wavematica.update.busy": "WaveMatica ya se está bajando.",
+    "wavematica.update.checking": "Buscando la última versión de WaveMatica…",
+    "wavematica.update.check_failed": "No se pudo revisar la versión de WaveMatica: %s",
+    "wavematica.update.current": "Ya tienes la última versión de WaveMatica (%s).",
+    "wavematica.update.downloading": "Bajando WaveMatica %s…",
+    "wavematica.update.installed": "WaveMatica %s instalado. Se aplica al reiniciar Minecraft.",
+    "wavematica.update.failed": "No se pudo instalar WaveMatica: %s",
+    "wavematica.update.remove_old": "Windows no deja quitar el WaveMatica viejo con el juego abierto. Cierra Minecraft y borra %s de la carpeta mods, o no va a arrancar.",
+    "wavematica.update.pending": "WaveMatica %s ya está bajado: reinicia Minecraft para usarlo."
+}

@@ -80,6 +80,7 @@ public class Banco implements ClientModInitializer
             case "nuevo2" -> nuevo2();
             case "viejo2" -> viejo2();
             case "foto" -> foto();
+            case "actualizar" -> actualizar();
             case "materiales" -> materiales();
             case "sinmankelist" -> sinMankeList();
             case "cerrado" -> cerrado();
@@ -171,6 +172,100 @@ public class Banco implements ClientModInitializer
         add("sweeper listed", 600, () -> placement("sweeper") != null);
         add("load sweeper (original client)", 1, () -> { load(placement("sweeper")); return true; });
         add("sweeper shown", 600, () -> lm().isRendered(placement("sweeper")) && inLitematica(placement("sweeper")));
+    }
+
+    /**
+     * 1.3: the "Open schematics folder" button in Litematica's main menu, and the updater against a
+     * local JSON (BANCO_UPDATE_URL, served on 127.0.0.1 by correr-actualizar.sh) that offers 9.9.9.
+     */
+    private void actualizar()
+    {
+        final String url = System.getenv("BANCO_UPDATE_URL");
+        if (url != null)
+        {
+            System.setProperty("wavematica.update_url", url);
+        }
+        final Path mods = gameDir().resolve("mods");
+        check("sweep deleted the old wavematica .disabled", () -> !Files.exists(mods.resolve("wavematica-1.2.0+1.21.jar.disabled")));
+        check("sweep left the plain syncmatica .disabled", () -> Files.exists(mods.resolve("syncmatica-sakura.jar.disabled")));
+        joined();
+        add("open Litematica's main menu", 1, () -> { mc().setScreen(new fi.dy.masa.litematica.gui.GuiMainMenu()); return true; });
+        sleep(20);
+        check("folder button in the main menu", () -> menuLabels().stream().anyMatch(l -> l.equals("Open schematics folder")));
+        shot("menu-litematica");
+        add("close the menu", 1, () -> { mc().setScreen(null); return true; });
+        add("update announced in chat", 400, () -> hudChat().stream().anyMatch(l -> l.contains("WaveMatica 9.9.9 is out")));
+        check("pause button offered", () -> (boolean) callUpdate("updateAvailable"));
+        add("open the pause menu", 1, () -> { mc().setScreen(new net.minecraft.client.gui.screen.GameMenuScreen(true)); return true; });
+        sleep(10);
+        check("Update WaveMatica button in the pause menu", () -> mc().currentScreen.children().stream().anyMatch(e ->
+                e instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getMessage().getString().equals("Update WaveMatica")));
+        shot("pausa");
+        add("press it", 1, () -> press("Update WaveMatica"));
+        add("installed", 600, () -> String.valueOf(callUpdate("lastOutcome")).startsWith("installed"));
+        check("new jar in mods/", () -> Files.isRegularFile(mods.resolve("wavematica-9.9.9+1.21.jar")));
+        check("running jar deleted", () -> !Files.exists(mods.resolve("wavematica-1.3.0+1.21.jar")));
+        check("no .disabled left behind", () -> {
+            try (Stream<Path> s = Files.list(mods))
+            {
+                return s.noneMatch(f -> f.getFileName().toString().startsWith("wavematica") && f.getFileName().toString().endsWith(".disabled"));
+            }
+            catch (Exception e)
+            {
+                return false;
+            }
+        });
+        add("/wavematica update again: nothing new", 1, () -> { mc().setScreen(null); callUpdate("run"); return true; });
+        add("second press: already downloaded, restart", 400, () -> String.valueOf(callUpdate("lastOutcome")).equals("pending"));
+        check("says so in chat", () -> hudChat().stream().anyMatch(l -> l.contains("already downloaded")));
+    }
+
+    private static Object callUpdate(final String method)
+    {
+        try
+        {
+            return Class.forName("ch.endte.syncmatica.wavematica.update.VersionCheck").getMethod(method).invoke(null);
+        }
+        catch (Exception e)
+        {
+            return null;
+        }
+    }
+
+    /** What the chat HUD shows (local lines too: GAME events only see what the server sends). */
+    private static List<String> hudChat()
+    {
+        try
+        {
+            final java.lang.reflect.Field f = net.minecraft.client.gui.hud.ChatHud.class.getDeclaredField("messages");
+            f.setAccessible(true);
+            return ((List<?>) f.get(mc().inGameHud.getChatHud())).stream()
+                    .map(l -> ((net.minecraft.client.gui.hud.ChatHudLine) l).content().getString()).toList();
+        }
+        catch (Exception e)
+        {
+            return List.of();
+        }
+    }
+
+    private List<String> menuLabels()
+    {
+        final List<String> out = new ArrayList<>();
+        try
+        {
+            final java.lang.reflect.Field f = fi.dy.masa.malilib.gui.button.ButtonBase.class.getDeclaredField("displayString");
+            f.setAccessible(true);
+            for (final Object b : ((IGuiBase) mc().currentScreen).getButtons())
+            {
+                out.add(((String) f.get(b)).replaceAll("\u00a7.", ""));
+            }
+        }
+        catch (Exception e)
+        {
+            log("INFO menu labels: " + e);
+        }
+        log("INFO main menu buttons: " + out);
+        return out;
     }
 
     private void foto()

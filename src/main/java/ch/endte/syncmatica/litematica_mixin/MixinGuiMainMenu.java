@@ -32,6 +32,13 @@ public class MixinGuiMainMenu extends GuiBase {
         materials.setHoverStrings(StringUtils.translate(available ? "wavematica.gui.hover.material_lists"
                 : ch.endte.syncmatica.wavematica.WaveMatica.olderMankeListTookOver()
                         ? "wavematica.gui.hover.material_lists_old" : "wavematica.gui.hover.material_lists_off"));
+        y += 22;
+        // WaveMatica: the schematics folder, from where people look for it (Hugo did not find it in
+        // the server placements screen). Works with or without a server.
+        final ButtonGeneric folder = new ButtonGeneric(x, y, width, 20,
+                StringUtils.translate("wavematica.gui.button.open_folder"));
+        folder.setHoverStrings(StringUtils.translate("wavematica.gui.hover.open_folder"));
+        addButton(folder, (b, mouse) -> ch.endte.syncmatica.wavematica.WaveMatica.openSchematicsFolder());
     }
 
     @Unique

@@ -34,6 +34,9 @@ dependencies {
 
 	include(modApi(fabricApi.module("fabric-networking-api-v1", project.fabric_api_version)))
 	include(modApi(fabricApi.module("fabric-resource-loader-v0", project.fabric_api_version)))
+	// WaveMatica's updater: /wavematica update, the pause button. Fabric keeps the newest copy if the player has the full API.
+	include(modApi(fabricApi.module("fabric-command-api-v2", project.fabric_api_version)))
+	include(modApi(fabricApi.module("fabric-screen-api-v1", project.fabric_api_version)))
 
 	// Lucko Permissions API
 	modImplementation include("me.lucko:fabric-permissions-api:${project.fabric_permissions_api_version}")

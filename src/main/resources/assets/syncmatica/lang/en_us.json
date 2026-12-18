@@ -67,5 +67,19 @@
     "wavematica.gui.label.items.chunks_left": "Chunks not seen yet: %s. Get closer to check them",
     "wavematica.gui.label.items.sync_off": "Entity Data Sync is off, so the server is not being asked",
     "wavematica.gui.label.items.no_servux": "Waiting for Servux. If this does not go away, this server does not have it",
-    "wavematica.gui.label.items.paste_ignores": "pasteIgnoreInventories is on: the schematic loads without items. Turn it off and load it again"
+    "wavematica.gui.label.items.paste_ignores": "pasteIgnoreInventories is on: the schematic loads without items. Turn it off and load it again",
+    "wavematica.gui.hover.open_folder": "Opens the schematics folder of this Minecraft (the .litematic files you load and share)",
+    "wavematica.update.available": "WaveMatica %s is out.",
+    "wavematica.update.required": "Your WaveMatica is too old: %s is out.",
+    "wavematica.update.click": "[Update]",
+    "wavematica.update.button": "Update WaveMatica",
+    "wavematica.update.busy": "WaveMatica is already downloading.",
+    "wavematica.update.checking": "Looking for the latest WaveMatica…",
+    "wavematica.update.check_failed": "Could not check the WaveMatica version: %s",
+    "wavematica.update.current": "You already have the latest WaveMatica (%s).",
+    "wavematica.update.downloading": "Downloading WaveMatica %s…",
+    "wavematica.update.installed": "WaveMatica %s installed. It takes effect when you restart Minecraft.",
+    "wavematica.update.failed": "Could not install WaveMatica: %s",
+    "wavematica.update.remove_old": "Windows won't let the old WaveMatica go while the game is open. Close Minecraft and delete %s from the mods folder, or it won't start.",
+    "wavematica.update.pending": "WaveMatica %s is already downloaded: restart Minecraft to use it."
 }

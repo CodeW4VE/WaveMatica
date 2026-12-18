@@ -18,6 +18,9 @@
   "entrypoints": {
     "main": [
       "ch.endte.syncmatica.ModInit"
+    ],
+    "client": [
+      "ch.endte.syncmatica.wavematica.update.WaveMaticaClient"
     ]
   },
   "mixins": [
@@ -36,5 +39,5 @@
     "litematica": "<0.19.59",
     "malilib": "<0.21.9"
   },
-  "icon": "assets/syncmatica/icon/logo.png"
+  "icon": "assets/syncmatica/icon/wavematica.png"
 }

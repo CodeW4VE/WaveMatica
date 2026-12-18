@@ -54,6 +54,17 @@ Missing compares with the world: entities near you, and what your containers alr
 needs [Servux](https://modrinth.com/mod/servux) and Litematica's `entityDataSync` has to be on; otherwise container items
 stay as missing. In single player it needs neither. The shared checklist (`Shift+K`) still counts blocks only.
 
+## Updates (new in 1.3)
+
+When you join a server WaveMatica checks `https://mine.w4ve.xyz/dl/wavematica-latest.json`. If there is a newer
+version, chat says so with an **[Update]** link, and the pause menu gets an **Update WaveMatica** button. One click
+downloads it (checked against its sha256), puts it in `mods/` and deletes the old jar; on Windows, where the game
+keeps it locked, it is deleted as soon as Minecraft closes. It takes effect the next time you start the game.
+`/wavematica update` does the same by hand, `/wavematica version` says which one you have. On start, any
+`wavematica*.jar.disabled` an older update left behind is deleted.
+
+You need to install 1.3 by hand once: 1.2 and older do not have the updater.
+
 ## What else is different from Syncmatica
 
 - **No more copies in `schematics/sync/`.** When a shared placement is loaded, WaveMatica first looks in your
@@ -63,7 +74,7 @@ stay as missing. In single player it needs neither. The shared checklist (`Shift
   (with a ` (2)` suffix if a different file already has that name). It is greyed out when you already have that exact file.
 - **Placements stay loaded.** A loaded shared placement is still there after changing dimension and after leaving and
   joining the same server again. With regular Syncmatica it disappears and has to be loaded again from the menu.
-- **Open schematics folder** button on the shared placements screen.
+- **Open schematics folder** button in Litematica's main menu (under Material Lists) and on the shared placements screen.
 - Rows of the shared placements screen cut long names instead of letting the buttons cover them.
 
 ## Requirements
