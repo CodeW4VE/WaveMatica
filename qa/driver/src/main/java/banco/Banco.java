@@ -91,6 +91,8 @@ public class Banco implements ClientModInitializer
             case "extras" -> new Items().extras(true, false);
             case "extraslocal" -> new Items().extras(false, true);
             case "extrassinservux" -> new Items().extras(false, false);
+            case "agua" -> new Agua().agua();
+            case "silenciar" -> silenciar();
             default -> log("FAIL unknown script " + script);
         }
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((msg, overlay) -> chat.add(msg.getString()));
@@ -204,7 +206,7 @@ public class Banco implements ClientModInitializer
         add("press it", 1, () -> press("Update WaveMatica"));
         add("installed", 600, () -> String.valueOf(callUpdate("lastOutcome")).startsWith("installed"));
         check("new jar in mods/", () -> Files.isRegularFile(mods.resolve("wavematica-9.9.9+1.21.jar")));
-        check("running jar deleted", () -> !Files.exists(mods.resolve("wavematica-1.3.0+1.21.jar")));
+        check("running jar deleted", () -> !Files.exists(mods.resolve("wavematica-" + callUpdate("installed") + "+1.21.jar")));
         check("no .disabled left behind", () -> {
             try (Stream<Path> s = Files.list(mods))
             {
@@ -218,6 +220,91 @@ public class Banco implements ClientModInitializer
         add("/wavematica update again: nothing new", 1, () -> { mc().setScreen(null); callUpdate("run"); return true; });
         add("second press: already downloaded, restart", 400, () -> String.valueOf(callUpdate("lastOutcome")).equals("pending"));
         check("says so in chat", () -> hudChat().stream().anyMatch(l -> l.contains("already downloaded")));
+    }
+
+    /** 1.4: "Don't show again" on the update notice. BANCO_FASE 1 = press it, 2 = after a restart, 3 = a JSON whose minimum is above us. */
+    private void silenciar()
+    {
+        System.setProperty("wavematica.update_url", System.getenv("BANCO_UPDATE_URL"));
+        final String fase = System.getenv("BANCO_FASE");
+        final Path json = gameDir().resolve("config/wavematica/wavematica.json");
+        joined();
+        if ("1".equals(fase))
+        {
+            add("update announced in chat", 400, () -> hudChat().stream().anyMatch(l -> l.contains("WaveMatica 9.9.9 is out")));
+            check("with [Don't show again] on the same line", () -> hudChat().stream().anyMatch(l -> l.contains("9.9.9 is out") && l.contains("[Don't show again]")));
+            check("pause button offered before", () -> (boolean) callUpdate("updateAvailable"));
+            add("click [Don't show again]", 1, () -> {
+                final String command = clickCommand("/wavematica skip");
+                log("INFO the link runs " + command);
+                if (command == null) return false;
+                mc().player.networkHandler.sendChatCommand(command.substring(1));
+                return true;
+            });
+            add("it says so", 100, () -> hudChat().stream().anyMatch(l -> l.contains("no more notices about WaveMatica 9.9.9")));
+            check("no pause button now", () -> !(boolean) callUpdate("updateAvailable"));
+            add("open the pause menu", 1, () -> { mc().setScreen(new net.minecraft.client.gui.screen.GameMenuScreen(true)); return true; });
+            sleep(10);
+            check("no Update WaveMatica button", () -> mc().currentScreen.children().stream().noneMatch(e ->
+                    e instanceof net.minecraft.client.gui.widget.ButtonWidget b && b.getMessage().getString().equals("Update WaveMatica")));
+            shot("s1-pausa-sin-boton");
+            add("close", 1, () -> { mc().setScreen(null); return true; });
+            check("kept in wavematica.json", () -> {
+                try { return Files.readString(json).contains("\"skippedUpdate\": \"9.9.9\""); } catch (Exception e) { return false; }
+            });
+        }
+        else if ("2".equals(fase))
+        {
+            add("the check ran", 400, () -> callUpdate("installed") != null && latestVersion() != null);
+            sleep(100);
+            check("after a restart: no notice", () -> hudChat().stream().noneMatch(l -> l.contains("9.9.9")));
+            check("after a restart: no pause button", () -> !(boolean) callUpdate("updateAvailable"));
+        }
+        else
+        {
+            add("too old: announced anyway", 400, () -> hudChat().stream().anyMatch(l -> l.contains("too old")));
+            check("too old: no [Don't show again]", () -> hudChat().stream().noneMatch(l -> l.contains("[Don't show again]")));
+            check("too old: pause button offered", () -> (boolean) callUpdate("updateAvailable"));
+            shot("s3-demasiado-vieja");
+        }
+    }
+
+    private static String latestVersion()
+    {
+        try
+        {
+            final java.lang.reflect.Field f = Class.forName("ch.endte.syncmatica.wavematica.update.VersionCheck").getDeclaredField("latest");
+            f.setAccessible(true);
+            final Object r = f.get(null);
+            return r == null ? null : String.valueOf(r.getClass().getMethod("version").invoke(r));
+        }
+        catch (Exception e)
+        {
+            return null;
+        }
+    }
+
+    /** The command behind the first clickable piece of chat whose command starts like this, as a click would run it. */
+    private static String clickCommand(final String start)
+    {
+        try
+        {
+            final java.lang.reflect.Field f = net.minecraft.client.gui.hud.ChatHud.class.getDeclaredField("messages");
+            f.setAccessible(true);
+            for (final Object l : (List<?>) f.get(mc().inGameHud.getChatHud()))
+            {
+                final var found = ((net.minecraft.client.gui.hud.ChatHudLine) l).content().visit((style, text) -> {
+                    final var ev = style.getClickEvent();
+                    return ev != null && ev.getValue().startsWith(start) ? java.util.Optional.of(ev.getValue()) : java.util.Optional.empty();
+                }, net.minecraft.text.Style.EMPTY);
+                if (found.isPresent()) return found.get();
+            }
+        }
+        catch (Exception e)
+        {
+            return null;
+        }
+        return null;
     }
 
     private static Object callUpdate(final String method)
@@ -912,6 +999,295 @@ public class Banco implements ClientModInitializer
             {
                 log("INFO download failed to start: " + e);
             }
+        }
+    }
+
+    /** WaveMatica 1.4: Easy Place with a water bucket (easyPlaceWaterBucketBehaviour), the menu buttons and the config tabs. */
+    private final class Agua
+    {
+        private static final net.minecraft.state.property.BooleanProperty WET = net.minecraft.state.property.Properties.WATERLOGGED;
+        private BlockPos base;
+
+        private void agua()
+        {
+            joined();
+            check("old materials.json carried over", () -> !ch.endte.syncmatica.wavematica.config.WaveMaticaConfigs.MATERIAL_LIST_CONTAINER_ITEMS.getBooleanValue()
+                    && ch.endte.syncmatica.wavematica.config.WaveMaticaConfigs.MATERIAL_LIST_ENTITIES.getBooleanValue()
+                    && !Files.exists(gameDir().resolve("config/wavematica/materials.json"))
+                    && Files.isRegularFile(gameDir().resolve("config/wavematica/wavematica.json")));
+            add("build the world side", 1, () -> {
+                base = home.add(2, 0, 3);
+                cmd("gamemode creative");
+                cmd("fill " + p(-2, 0, -2) + " " + p(24, 4, 2) + " air");
+                cmd("setblock " + p(0, 0, 0) + " oak_slab");
+                cmd("setblock " + p(2, 0, 0) + " oak_slab");
+                cmd("setblock " + p(4, 0, 0) + " oak_slab[waterlogged=true]");
+                for (final int[] d : new int[][] {{5, 0}, {7, 0}, {6, -1}, {6, 1}}) cmd("setblock " + p(d[0], 0, d[1]) + " stone");
+                cmd("item replace entity @s hotbar.0 with water_bucket");
+                cmd("item replace entity @s hotbar.1 with oak_slab 64");
+                mc().player.getInventory().selectedSlot = 0;
+                fi.dy.masa.litematica.config.Configs.Generic.EASY_PLACE_MODE.setBooleanValue(true);
+                fi.dy.masa.litematica.config.Configs.Generic.PLACEMENT_RESTRICTION.setBooleanValue(false);
+                return true;
+            });
+            sleep(40);
+            add("load the placement", 100, () -> {
+                DataManager.getSchematicPlacementManager().clear();
+                copyIn("agua.litematic");
+                final LitematicaSchematic s = SchematicHolder.getInstance().getOrLoad(schem().resolve("agua.litematic").toFile());
+                final SchematicPlacement sp = SchematicPlacement.createFor(s, base, "agua", true, true);
+                DataManager.getSchematicPlacementManager().addSchematicPlacement(sp, false);
+                DataManager.getSchematicPlacementManager().setSelectedSchematicPlacement(sp);
+                return true;
+            });
+            sleep(60);
+            check("default mode is Waterlogged", () -> mode() == ch.endte.syncmatica.wavematica.config.WaterBucketMode.WATERLOGGED);
+
+            // Waterlogged
+            click("dry slab that must be wet", 0, false);
+            check("WATERLOGGED: it gets the water", () -> wet(0));
+            click("dry slab that must stay dry", 2, false);
+            check("WATERLOGGED: it stays dry", () -> !wet(2) && air(2, 1));
+            click("slab that is already wet", 4, false);
+            check("WATERLOGGED: no water on top of it", () -> wet(4) && air(4, 1));
+            click("floor under the water source", 6, true);
+            check("WATERLOGGED: no loose water", () -> air(6, 0));
+            click("floor under schematic air", 8, true);
+            check("WATERLOGGED: no water in schematic air", () -> air(8, 0));
+            check("the bucket is still in hand (no pick block)", () -> mc().player.getMainHandStack().isOf(net.minecraft.item.Items.WATER_BUCKET)
+                    && mc().player.getInventory().selectedSlot == 0);
+            shot("a1-waterlogged");
+
+            // Water source
+            reset(ch.endte.syncmatica.wavematica.config.WaterBucketMode.WATER_SOURCE);
+            click("dry slab that must be wet", 0, false);
+            check("WATER_SOURCE: the slab stays dry", () -> !wet(0) && air(0, 1));
+            click("floor under the water source", 6, true);
+            check("WATER_SOURCE: the source is placed", () -> source(6));
+            click("floor under schematic air", 8, true);
+            check("WATER_SOURCE: no water in schematic air", () -> air(8, 0));
+            click("the source that is already there", 6, true);
+            check("WATER_SOURCE: nothing on top of it", () -> source(6) && air(6, 1));
+
+            // Both
+            reset(ch.endte.syncmatica.wavematica.config.WaterBucketMode.BOTH);
+            click("dry slab that must be wet", 0, false);
+            check("BOTH: the slab gets the water", () -> wet(0));
+            click("floor under the water source", 6, true);
+            check("BOTH: the source is placed", () -> source(6));
+            click("dry slab that must stay dry", 2, false);
+            check("BOTH: that one stays dry", () -> !wet(2) && air(2, 1));
+
+            // None
+            reset(ch.endte.syncmatica.wavematica.config.WaterBucketMode.NONE);
+            click("dry slab that must be wet", 0, false);
+            click("floor under the water source", 6, true);
+            check("NONE: no water at all", () -> !wet(0) && air(6, 0));
+            add("save the options", 1, () -> { ch.endte.syncmatica.wavematica.config.WaveMaticaConfigs.saveFile(); return true; });
+            check("wavematica.json keeps the mode", () -> {
+                try { return Files.readString(gameDir().resolve("config/wavematica/wavematica.json")).contains("\"easyPlaceWaterBucketBehaviour\": \"none\""); }
+                catch (Exception e) { return false; }
+            });
+
+            // Outside of the placement the bucket is vanilla, whatever the mode (a clutch must work)
+            click("floor outside the placement", 20, true);
+            check("outside: water placed", () -> source(20));
+
+            // A slab in hand: Easy Place as always
+            add("take the slab", 1, () -> { mc().player.getInventory().selectedSlot = 1; return true; });
+            add("break the dry slab", 1, () -> { cmd("setblock " + p(2, 0, 0) + " air"); return true; });
+            sleep(10);
+            click("where the dry slab goes", 2, false);
+            check("Easy Place still places blocks", () -> mc().world.getBlockState(base.add(2, 0, 0)).isOf(net.minecraft.block.Blocks.OAK_SLAB));
+            add("back to the bucket", 1, () -> { mc().player.getInventory().selectedSlot = 0; return true; });
+
+            menus();
+        }
+
+        private void menus()
+        {
+            for (final int scale : new int[] {1, 2})
+            {
+                add("gui scale " + scale + ", Litematica's menu", 1, () -> {
+                    Items.scale(scale);
+                    mc().setScreen(new fi.dy.masa.litematica.gui.GuiMainMenu());
+                    return true;
+                });
+                sleep(20);
+                shot("a2-menu-escala" + scale);
+                check("scale " + scale + ": folder button under Load Schematics", () -> {
+                    final var b = button(fi.dy.masa.malilib.util.StringUtils.translate("wavematica.gui.button.open_folder"));
+                    return b != null && b.getX() == 12 && b.getY() == 96;
+                });
+                check("scale " + scale + ": every button inside the screen", () -> {
+                    final int w = mc().currentScreen.width;
+                    final var out = ((IGuiBase) mc().currentScreen).getButtons().stream().filter(b -> b.getX() + b.getWidth() > w).toList();
+                    out.forEach(b -> log("INFO outside: x " + b.getX() + " w " + b.getWidth() + " screen " + w));
+                    return out.isEmpty();
+                });
+                check("scale " + scale + ": no two buttons on top of each other", () -> {
+                    final var bs = ((IGuiBase) mc().currentScreen).getButtons();
+                    for (int i = 0; i < bs.size(); i++)
+                        for (int j = i + 1; j < bs.size(); j++)
+                        {
+                            final var a = bs.get(i);
+                            final var c = bs.get(j);
+                            if (a.getX() < c.getX() + c.getWidth() && c.getX() < a.getX() + a.getWidth()
+                                    && a.getY() < c.getY() + c.getHeight() && c.getY() < a.getY() + a.getHeight())
+                            {
+                                log("INFO overlap at " + a.getX() + "," + a.getY() + " and " + c.getX() + "," + c.getY());
+                                return false;
+                            }
+                        }
+                    return true;
+                });
+            }
+            add("Litematica's config", 1, () -> { mc().setScreen(new fi.dy.masa.litematica.gui.GuiConfigs()); return true; });
+            sleep(10);
+            check("scale 2: tabs inside the screen, in two rows", () -> {
+                final int w = mc().currentScreen.width;
+                final var bs = ((IGuiBase) mc().currentScreen).getButtons();
+                bs.forEach(b -> log("INFO tab " + Items.labels().get(bs.indexOf(b)) + " at " + b.getX() + "," + b.getY() + " w " + b.getWidth() + " / " + w));
+                return bs.stream().allMatch(b -> b.getX() + b.getWidth() <= w) && bs.stream().anyMatch(b -> b.getY() == 48);
+            });
+            shot("a5-config-escala2");
+            add("gui scale 1", 1, () -> { Items.scale(1); mc().setScreen(new fi.dy.masa.litematica.gui.GuiConfigs()); return true; });
+            sleep(10);
+            check("scale 1: one row", () -> ((IGuiBase) mc().currentScreen).getButtons().stream().allMatch(b -> b.getY() == 26));
+            shot("a6-config-escala1");
+            add("gui scale 2 again", 1, () -> { Items.scale(2); mc().setScreen(new fi.dy.masa.litematica.gui.GuiConfigs()); return true; });
+            sleep(10);
+            check("All and WaveMatica tabs are there", () -> button(tab("all")) != null && button(tab("wavematica")) != null);
+            check("All is the first tab", () -> button(tab("all")).getX() == 10);
+            add("press All", 1, () -> pressLabel(tab("all")));
+            sleep(10);
+            check("All: Litematica's options and WaveMatica's together", () -> {
+                final var names = shown();
+                log("INFO All shows " + names.size() + " options");
+                return names.contains("easyPlaceMode") && names.contains("easyPlaceUseKey") && names.contains("easyPlaceWaterBucketBehaviour") && names.size() > 150;
+            });
+            shot("a3-config-all");
+            add("press WaveMatica", 1, () -> pressLabel(tab("wavematica")));
+            sleep(10);
+            check("WaveMatica: its three options", () -> shown().equals(java.util.Set.of("easyPlaceWaterBucketBehaviour", "materialListContainerItems", "materialListEntities")));
+            shot("a4-config-wavematica");
+            add("press Generic", 1, () -> pressLabel(fi.dy.masa.malilib.util.StringUtils.translate("litematica.gui.button.config_gui.generic")));
+            sleep(10);
+            check("Generic: Litematica's own again", () -> ch.endte.syncmatica.wavematica.config.ConfigTabs.current == ch.endte.syncmatica.wavematica.config.ConfigTabs.Tab.NONE
+                    && shown().contains("easyPlaceMode") && !shown().contains("easyPlaceWaterBucketBehaviour"));
+            add("close", 1, () -> { Items.scale(0); mc().setScreen(null); return true; });
+        }
+
+        private void click(final String what, final int x, final boolean floor)
+        {
+            add("look down at x" + x + " (" + what + ")", 1, () -> {
+                final BlockPos at = base.add(x, 0, 0);
+                mc().player.getAbilities().flying = true;
+                cmd("tp @s " + (at.getX() + 0.5) + " " + (base.getY() + 2) + " " + (at.getZ() + 0.5) + " 0 90");
+                return true;
+            });
+            add("arrived above x" + x, 200, () -> {
+                final BlockPos at = base.add(x, 0, 0);
+                return Math.abs(mc().player.getX() - (at.getX() + 0.5)) < 0.01 && Math.abs(mc().player.getZ() - (at.getZ() + 0.5)) < 0.01
+                        && mc().player.getY() >= base.getY() + 1.9 && mc().player.getPitch() == 90.0F;
+            });
+            sleep(5);
+            add("right click (" + what + ")", 1, () -> {
+                final var input = (fi.dy.masa.malilib.event.InputEventHandler) fi.dy.masa.malilib.event.InputEventHandler.getInputManager();
+                final var hit = mc().player.raycast(mc().player.getBlockInteractionRange(), 1.0F, false);
+                log("INFO   player " + mc().player.getPos() + " pitch " + mc().player.getPitch() + " hits "
+                        + (hit instanceof net.minecraft.util.hit.BlockHitResult bh ? bh.getBlockPos().subtract(base).toShortString() + " " + bh.getSide() : hit.getType())
+                        + ", WaveMatica decides " + ch.endte.syncmatica.wavematica.easyplace.WaterBucket.decide(mc())
+                        + ", held keys " + fi.dy.masa.malilib.hotkeys.KeybindMulti.getActiveKeysString());
+                final boolean eaten = input.onMouseClick(0, 0, 1, 1, mc());
+                input.onMouseClick(0, 0, 1, 0, mc());
+                if (!eaten)
+                {
+                    net.minecraft.client.option.KeyBinding.onKeyPressed(net.minecraft.client.util.InputUtil.Type.MOUSE.createFromCode(1));
+                }
+                log("INFO " + what + ": " + (eaten ? "Litematica/WaveMatica kept the click" : "vanilla uses it"));
+                return true;
+            });
+            sleep(20);
+        }
+
+        private void reset(final ch.endte.syncmatica.wavematica.config.WaterBucketMode mode)
+        {
+            add("mode " + mode + ", world back to dry", 1, () -> {
+                ch.endte.syncmatica.wavematica.config.WaveMaticaConfigs.EASY_PLACE_WATER_BUCKET.setOptionListValue(mode);
+                cmd("setblock " + p(0, 0, 0) + " oak_slab");
+                cmd("setblock " + p(2, 0, 0) + " oak_slab");
+                cmd("setblock " + p(6, 0, 0) + " air");
+                return true;
+            });
+            sleep(20);
+        }
+
+        private ch.endte.syncmatica.wavematica.config.WaterBucketMode mode()
+        {
+            return ch.endte.syncmatica.wavematica.config.WaveMaticaConfigs.waterBucket();
+        }
+
+        private String p(final int x, final int y, final int z)
+        {
+            final BlockPos at = base.add(x, y, z);
+            return at.getX() + " " + at.getY() + " " + at.getZ();
+        }
+
+        private boolean wet(final int x)
+        {
+            final var s = mc().world.getBlockState(base.add(x, 0, 0));
+            log("INFO x" + x + " = " + s);
+            return s.contains(WET) && s.get(WET);
+        }
+
+        private boolean air(final int x, final int y)
+        {
+            final var s = mc().world.getBlockState(base.add(x, y, 0));
+            if (!s.isAir()) log("INFO x" + x + " y" + y + " = " + s);
+            return s.isAir();
+        }
+
+        private boolean source(final int x)
+        {
+            final var f = mc().world.getFluidState(base.add(x, 0, 0));
+            log("INFO x" + x + " fluid = " + f);
+            return f.isOf(net.minecraft.fluid.Fluids.WATER) && f.isStill();
+        }
+
+        private String tab(final String name)
+        {
+            return fi.dy.masa.malilib.util.StringUtils.translate("wavematica.gui.button.config_tab." + name);
+        }
+
+        private fi.dy.masa.malilib.gui.button.ButtonBase button(final String label)
+        {
+            final var labels = Items.labels();
+            final int i = labels.indexOf(label);
+            return i < 0 ? null : ((IGuiBase) mc().currentScreen).getButtons().get(i);
+        }
+
+        private boolean pressLabel(final String label)
+        {
+            final var b = button(label);
+            if (b == null)
+            {
+                log("INFO no button " + label + " in " + Items.labels());
+                return false;
+            }
+            return b.onMouseClicked(b.getX() + 2, b.getY() + 2, 0);
+        }
+
+        /** Names of the options the config screen lists right now. */
+        private java.util.Set<String> shown()
+        {
+            final var gui = (fi.dy.masa.litematica.gui.GuiConfigs) mc().currentScreen;
+            final java.util.Set<String> names = new java.util.HashSet<>();
+            for (final var w : gui.getConfigs())
+            {
+                if (w.getConfig() != null) names.add(w.getConfig().getName());
+            }
+            return names;
         }
     }
 

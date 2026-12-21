@@ -32,3 +32,9 @@ Syncmatica original) y corre `viejo1`, `nuevo1`, `nuevo2`, `viejo2`, `materiales
 tiene que quedar en gris y el de cada placement contestar por chat). Lo esperado: solo fallan las 4 de persistencia de
 `viejo1`, que es el bug del Syncmatica original en el cliente. Necesita `schems/bedbot.litematic`,
 `schems/19x19C_Sweeper.litematic` y `schems/deco.litematic`.
+
+WaveMatica 1.4: `hacer_agua.py` (litemapy) arma `schems/agua.litematic`. `./agua.sh` levanta el server limpio y corre el guion
+`agua`: cubo de agua con Easy Place en los 4 modos de `easyPlaceWaterBucketBehaviour` (clic derecho real: malilib y, si no
+se lo come, la tecla de usar de vanilla), botones del menú de Litematica con GUI scale 1 y 2, pestañas All / WaveMatica de la
+config y la migración de `materials.json`. `./correr-silenciar.sh`: "[Don't show again]" del aviso de actualización en 3 fases
+(pulsarlo, reiniciar, versión por debajo de `minimum`). `./todo-1.4.sh` = la batería de siempre con el jar 1.4.

@@ -61,6 +61,9 @@ public final class VersionCheck
     private static volatile String pending;
     /** What the last /wavematica update did, for the test bench. */
     private static volatile String lastOutcome = "";
+    private static final boolean MALILIB = FabricLoader.getInstance().isModLoaded("malilib");
+    /** Without malilib there is no config file: "Don't show again" lasts until the game closes. */
+    private static volatile String skippedNoConfig = "";
 
     private VersionCheck()
     {
@@ -73,7 +76,47 @@ public final class VersionCheck
 
     public static boolean updateAvailable()
     {
-        return latest != null && compare(installed(), latest.version()) < 0;
+        final Release release = latest;
+        return release != null && compare(installed(), release.version()) < 0 && !silenced(release);
+    }
+
+    /** Below the JSON's "minimum": this one cannot be turned off, the server may not work with it. */
+    private static boolean tooOld(final Release release)
+    {
+        return release.minimum() != null && compare(installed(), release.minimum()) < 0;
+    }
+
+    /** The player pressed "Don't show again" for this very version (the next one is announced again). */
+    private static boolean silenced(final Release release)
+    {
+        return !tooOld(release) && release.version().equals(skipped());
+    }
+
+    private static String skipped()
+    {
+        return MALILIB ? ch.endte.syncmatica.wavematica.config.WaveMaticaConfigs.SKIPPED_UPDATE.getStringValue() : skippedNoConfig;
+    }
+
+    /** {@code /wavematica skip [version]}: no more notices or pause button for that version. */
+    public static void skip(final String version)
+    {
+        final Release release = latest;
+        final String v = version != null && !version.isBlank() ? version : release != null ? release.version() : null;
+        if (v == null)
+        {
+            chatNow(Text.translatable("wavematica.update.skip_unknown").formatted(Formatting.GRAY));
+            return;
+        }
+        if (MALILIB)
+        {
+            ch.endte.syncmatica.wavematica.config.WaveMaticaConfigs.SKIPPED_UPDATE.setValueFromString(v);
+            ch.endte.syncmatica.wavematica.config.WaveMaticaConfigs.saveFile();
+        }
+        else
+        {
+            skippedNoConfig = v;
+        }
+        chatNow(Text.translatable("wavematica.update.skipped", v).formatted(Formatting.GRAY));
     }
 
     public static String lastOutcome()
@@ -123,9 +166,9 @@ public final class VersionCheck
                 {
                     return;
                 }
-                boolean tooOld = release.minimum() != null && compare(have, release.minimum()) < 0;
+                boolean tooOld = tooOld(release);
                 MinecraftClient.getInstance().execute(() -> {
-                    if (!release.version().equals(announced))
+                    if (!release.version().equals(announced) && !silenced(release))
                     {
                         announced = release.version();
                         announce(release, tooOld);
@@ -144,13 +187,19 @@ public final class VersionCheck
 
     private static void announce(Release release, boolean tooOld)
     {
-        Text line = Text.translatable(tooOld ? "wavematica.update.required" : "wavematica.update.available",
+        net.minecraft.text.MutableText line = Text.translatable(tooOld ? "wavematica.update.required" : "wavematica.update.available",
                         release.version())
                 .formatted(tooOld ? Formatting.RED : Formatting.YELLOW)
                 .append(Text.literal(" "))
                 .append(Text.translatable("wavematica.update.click")
                         .setStyle(Style.EMPTY.withColor(Formatting.AQUA).withUnderline(true)
                                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/wavematica update"))));
+        if (!tooOld)
+        {
+            line.append(Text.literal(" ")).append(Text.translatable("wavematica.update.skip")
+                    .setStyle(Style.EMPTY.withColor(Formatting.GRAY).withUnderline(true)
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/wavematica skip " + release.version()))));
+        }
         chatNow(line);
         if (release.summary() != null && !release.summary().isBlank())
         {

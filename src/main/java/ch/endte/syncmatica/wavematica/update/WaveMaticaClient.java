@@ -2,6 +2,7 @@ package ch.endte.syncmatica.wavematica.update;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -24,12 +25,26 @@ public final class WaveMaticaClient implements ClientModInitializer
     @Override
     public void onInitializeClient()
     {
+        if (FabricLoader.getInstance().isModLoaded("malilib"))
+        {
+            ch.endte.syncmatica.wavematica.config.WaveMaticaConfigs.init();
+        }
+
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> dispatcher.register(
                 ClientCommandManager.literal("wavematica")
                         .then(ClientCommandManager.literal("update").executes(c -> {
                             VersionCheck.run();
                             return 1;
                         }))
+                        .then(ClientCommandManager.literal("skip")
+                                .executes(c -> {
+                                    VersionCheck.skip(null);
+                                    return 1;
+                                })
+                                .then(ClientCommandManager.argument("version", StringArgumentType.word()).executes(c -> {
+                                    VersionCheck.skip(StringArgumentType.getString(c, "version"));
+                                    return 1;
+                                })))
                         .then(ClientCommandManager.literal("version").executes(c -> {
                             c.getSource().sendFeedback(Text.literal("WaveMatica " + VersionCheck.installed()));
                             return 1;

@@ -24,7 +24,10 @@
 		"MixinMaterialListSchematic",
 		"MixinTaskCountBlocksBase",
 		"MixinGuiMaterialList",
-		"MixinWidgetMaterialListEntry"
+		"MixinWidgetMaterialListEntry",
+		"MixinWorldUtils",
+		"MixinGuiConfigs",
+		"MixinGuiConfigsButtonListener"
 	],
 	"server": [],
 	"injectors": {
