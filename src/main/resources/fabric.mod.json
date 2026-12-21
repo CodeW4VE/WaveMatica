@@ -3,7 +3,7 @@
   "id": "syncmatica",
   "version": "${mod_version}",
   "name": "WaveMatica",
-  "description": "Fork of Syncmatica (by sakura-ryoko, CC0) with shared material lists built in: a checklist for every shared schematic (claims, who has what, Discord board), shared placements without copies in schematics/sync, placements that stay loaded, and a Download button. Works with servers and players running regular Syncmatica.",
+  "description": "Fork of Syncmatica (by sakura-ryoko, CC0) for building together: shared schematics with material lists built in (a checklist for every shared schematic, claims, who has what), Easy Place that waterlogs blocks with a water bucket, a WaveMatica tab in Litematica's config, and one-click updates. Works with servers and players running regular Syncmatica. Replaces Syncmatica: do not install both.",
   "authors": [
     "TVTvirus (WaveMatica)",
     "nnnik",
@@ -11,7 +11,9 @@
     "sakura-ryoko"
   ],
   "contact": {
-    "sources": "https://github.com/sakura-ryoko/syncmatica"
+    "homepage": "https://modrinth.com/mod/wavematica",
+    "sources": "https://github.com/CodeW4VE/WaveMatica",
+    "issues": "https://github.com/CodeW4VE/WaveMatica/issues"
   },
   "license": "CC0-1.0",
   "environment": "*",

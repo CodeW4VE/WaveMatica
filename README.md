@@ -65,6 +65,41 @@ keeps it locked, it is deleted as soon as Minecraft closes. It takes effect the 
 
 You need to install 1.3 by hand once: 1.2 and older do not have the updater.
 
+## Easy Place with water (new in 1.4)
+
+Litematica's Easy Place refuses a water bucket everywhere: the block under it never matches the schematic, because
+it is the water that is missing. WaveMatica decides it instead. With a water bucket in hand and Easy Place on, the
+water only goes where the schematic has it, and nowhere else inside a placement:
+
+- **Waterlogged blocks** that are still dry (slabs, stairs, fences, trapdoors...). A block that already has its water
+  is refused, so a second click does not spill it on top.
+- **Water sources** where the schematic has one.
+- Outside of every placement the bucket is left alone.
+
+`easyPlaceWaterBucketBehaviour` in the WaveMatica tab picks what is allowed: `waterlogged` (default),
+`water source`, `both` or `none`. The refusals go wherever Litematica puts its own (`placementRestrictionWarn`) and
+say why: already wet, build the block first, too far for the bucket...
+
+Since 1.4.1:
+
+- **Pick block for water.** Clicking with anything else in hand on a block that only lacks its water takes a water
+  bucket from the hotbar, the inventory or, with Litematica's `pickBlockShulkers`, a shulker box, and pours it.
+  Litematica's pick block (middle click) on such a block gives you the bucket instead of the block.
+- **Empty buckets go together.** In survival, after Easy Place pours, the empty buckets are merged into one stack
+  instead of one per slot (`easyPlaceStackEmptyBuckets`, on by default). Handy with Tweakeroo's hand restock.
+- The bucket works from the off hand when the main hand is empty.
+- `/wavematica why` says what WaveMatica makes of the block you are looking at, and why.
+- Works with Litemoretica, which used to block the bucket with "Action prevented by Easy Place".
+
+## WaveMatica and All tabs in Litematica's config (new in 1.4)
+
+Litematica's configuration screen gets a **WaveMatica** tab with WaveMatica's own options (the water bucket and the
+material list switches), and an **All** tab with every Litematica option in one searchable list. When the tabs do not
+fit in one row they wrap into a second one.
+
+Update notices have a **[Don't show again]** link: that version is not announced any more, the next one is.
+`/wavematica skip <version>` does the same.
+
 ## What else is different from Syncmatica
 
 - **No more copies in `schematics/sync/`.** When a shared placement is loaded, WaveMatica first looks in your
