@@ -1101,7 +1101,118 @@ public class Banco implements ClientModInitializer
             check("Easy Place still places blocks", () -> mc().world.getBlockState(base.add(2, 0, 0)).isOf(net.minecraft.block.Blocks.OAK_SLAB));
             add("back to the bucket", 1, () -> { mc().player.getInventory().selectedSlot = 0; return true; });
 
+            nuevos141();
             menus();
+        }
+
+        /** 1.4.1: off hand, /wavematica why, survival pick + pour + empty buckets together, middle click, reach. */
+        private void nuevos141()
+        {
+            add("mode Waterlogged, x0 dry, bucket in the off hand only", 1, () -> {
+                ch.endte.syncmatica.wavematica.config.WaveMaticaConfigs.EASY_PLACE_WATER_BUCKET.setOptionListValue(ch.endte.syncmatica.wavematica.config.WaterBucketMode.WATERLOGGED);
+                cmd("setblock " + p(0, 0, 0) + " oak_slab");
+                cmd("item replace entity @s weapon.offhand with water_bucket");
+                mc().player.getInventory().selectedSlot = 5;
+                return true;
+            });
+            sleep(20);
+            click("dry slab, bucket in the off hand", 0, false);
+            check("OFF HAND: it gets the water", () -> wet(0));
+            add("/wavematica why on it", 1, () -> { cmd("item replace entity @s weapon.offhand with air"); mc().player.networkHandler.sendChatCommand("wavematica why"); return true; });
+            add("why answers", 100, () -> hudChat().stream().anyMatch(l -> l.startsWith("WaveMatica 1.4.1")));
+            check("why says it already has water", () -> hudChat().stream().anyMatch(l -> l.contains("REFUSE") && l.contains("already has water")));
+
+            // survival: a slab in hand, the water buckets in the inventory, one empty bucket lying around
+            add("survival kit", 1, () -> {
+                cmd("gamemode survival");
+                cmd("clear @s");
+                cmd("item replace entity @s hotbar.0 with oak_slab 64");
+                cmd("item replace entity @s hotbar.4 with bucket");
+                cmd("item replace entity @s inventory.0 with water_bucket");
+                cmd("item replace entity @s inventory.1 with water_bucket");
+                cmd("item replace entity @s inventory.5 with bucket 3");
+                cmd("setblock " + p(0, 0, 0) + " oak_slab");
+                cmd("setblock " + p(4, 0, 0) + " oak_slab");
+                mc().player.getInventory().selectedSlot = 0;
+                return true;
+            });
+            sleep(20);
+            click("dry slab, a slab in hand (survival)", 0, false);
+            check("SURVIVAL PICK: x0 gets the water", () -> wet(0));
+            sleep(20);
+            check("empty buckets together: one stack of 5", () -> inv("after x0") && bucketSlots() == 1 && buckets() == 5);
+            click("dry slab x4, nothing in hand now", 4, false);
+            check("SURVIVAL PICK: x4 gets the water", () -> wet(4));
+            sleep(20);
+            check("one stack of 6, no water bucket left", () -> inv("after x4") && bucketSlots() == 1 && buckets() == 6 && waterBuckets() == 0);
+            shot("a7-cubos-juntos");
+            add("x0 dry again", 1, () -> { cmd("setblock " + p(0, 0, 0) + " oak_slab"); return true; });
+            sleep(10);
+            click("dry slab, no water bucket anywhere", 0, false);
+            check("NO BUCKET: stays dry", () -> !wet(0));
+            add("a water bucket in the inventory, the slab in hand", 1, () -> {
+                cmd("item replace entity @s inventory.2 with water_bucket");
+                mc().player.getInventory().selectedSlot = 0;
+                return true;
+            });
+            sleep(20);
+            add("look at x0 again", 1, () -> { cmd("tp @s " + (base.getX() + 0.5) + " " + (base.getY() + 2) + " " + (base.getZ() + 0.5) + " 0 90"); return true; });
+            sleep(30);
+            add("Litematica's pick block (middle click)", 1, () -> { fi.dy.masa.litematica.util.WorldUtils.doSchematicWorldPickBlock(false, mc()); return true; });
+            sleep(10);
+            check("MIDDLE CLICK: the water bucket, not the slab", () -> inv("after pick") && mc().player.getMainHandStack().isOf(net.minecraft.item.Items.WATER_BUCKET));
+            check("x0 still dry (the pick does not pour)", () -> !wet(0));
+            // 5 blocks away: Easy Place reaches it, the bucket does not
+            add("stand 5 blocks away, looking at x0", 1, () -> {
+                final BlockPos at = base.add(0, 0, 0);
+                // looking north at the middle of the slab's south face: eye 1.62 up, face 0.25 up, 4.5 away
+                final double pitch = Math.toDegrees(Math.atan2(1.62 - 0.25, 4.5));
+                cmd("tp @s " + (at.getX() + 0.5) + " " + at.getY() + " " + (at.getZ() + 5.5) + " 180 " + String.format(java.util.Locale.ROOT, "%.2f", pitch));
+                return true;
+            });
+            sleep(40);
+            add("right click from 5 blocks", 1, () -> {
+                final var hit = mc().player.raycast(6, 1.0F, false);
+                log("INFO   from " + mc().player.getEyePos() + " hits " + (hit instanceof net.minecraft.util.hit.BlockHitResult bh ? bh.getBlockPos().subtract(base).toShortString() : hit.getType())
+                        + " at " + Math.sqrt(mc().player.getEyePos().squaredDistanceTo(hit.getPos())) + ", decides " + ch.endte.syncmatica.wavematica.easyplace.WaterBucket.decide(mc()));
+                final var input = (fi.dy.masa.malilib.event.InputEventHandler) fi.dy.masa.malilib.event.InputEventHandler.getInputManager();
+                final boolean eaten = input.onMouseClick(0, 0, 1, 1, mc());
+                input.onMouseClick(0, 0, 1, 0, mc());
+                if (!eaten) net.minecraft.client.option.KeyBinding.onKeyPressed(net.minecraft.client.util.InputUtil.Type.MOUSE.createFromCode(1));
+                return true;
+            });
+            sleep(20);
+            check("TOO FAR: stays dry, refused by WaveMatica", () -> !wet(0) && ch.endte.syncmatica.wavematica.easyplace.WaterBucket.decide(mc()).reason().equals("too_far"));
+            add("back to creative", 1, () -> { cmd("gamemode creative"); cmd("clear @s"); cmd("item replace entity @s hotbar.0 with water_bucket"); mc().player.getInventory().selectedSlot = 0; return true; });
+            sleep(10);
+        }
+
+        private boolean inv(final String when)
+        {
+            final var inv = mc().player.getInventory();
+            final StringBuilder b = new StringBuilder("INFO inventory " + when + ":");
+            for (int i = 0; i < inv.main.size(); i++)
+            {
+                if (!inv.main.get(i).isEmpty()) b.append(" ").append(i).append("=").append(inv.main.get(i).getItem()).append("x").append(inv.main.get(i).getCount());
+            }
+            b.append(" | hand slot ").append(inv.selectedSlot);
+            log(b.toString());
+            return true;
+        }
+
+        private int bucketSlots()
+        {
+            return (int) mc().player.getInventory().main.stream().filter(st -> st.isOf(net.minecraft.item.Items.BUCKET)).count();
+        }
+
+        private int buckets()
+        {
+            return mc().player.getInventory().main.stream().filter(st -> st.isOf(net.minecraft.item.Items.BUCKET)).mapToInt(net.minecraft.item.ItemStack::getCount).sum();
+        }
+
+        private int waterBuckets()
+        {
+            return mc().player.getInventory().main.stream().filter(st -> st.isOf(net.minecraft.item.Items.WATER_BUCKET)).mapToInt(net.minecraft.item.ItemStack::getCount).sum();
         }
 
         private void menus()
@@ -1169,7 +1280,7 @@ public class Banco implements ClientModInitializer
             shot("a3-config-all");
             add("press WaveMatica", 1, () -> pressLabel(tab("wavematica")));
             sleep(10);
-            check("WaveMatica: its three options", () -> shown().equals(java.util.Set.of("easyPlaceWaterBucketBehaviour", "materialListContainerItems", "materialListEntities")));
+            check("WaveMatica: its four options", () -> shown().equals(java.util.Set.of("easyPlaceWaterBucketBehaviour", "easyPlaceStackEmptyBuckets", "materialListContainerItems", "materialListEntities")));
             shot("a4-config-wavematica");
             add("press Generic", 1, () -> pressLabel(fi.dy.masa.malilib.util.StringUtils.translate("litematica.gui.button.config_gui.generic")));
             sleep(10);
@@ -1182,14 +1293,14 @@ public class Banco implements ClientModInitializer
         {
             add("look down at x" + x + " (" + what + ")", 1, () -> {
                 final BlockPos at = base.add(x, 0, 0);
-                mc().player.getAbilities().flying = true;
+                mc().player.getAbilities().flying = mc().player.isCreative(); // survival: kicked for flying
                 cmd("tp @s " + (at.getX() + 0.5) + " " + (base.getY() + 2) + " " + (at.getZ() + 0.5) + " 0 90");
                 return true;
             });
             add("arrived above x" + x, 200, () -> {
                 final BlockPos at = base.add(x, 0, 0);
                 return Math.abs(mc().player.getX() - (at.getX() + 0.5)) < 0.01 && Math.abs(mc().player.getZ() - (at.getZ() + 0.5)) < 0.01
-                        && mc().player.getY() >= base.getY() + 1.9 && mc().player.getPitch() == 90.0F;
+                        && mc().player.getY() >= base.getY() && mc().player.getPitch() == 90.0F;
             });
             sleep(5);
             add("right click (" + what + ")", 1, () -> {
@@ -1197,7 +1308,7 @@ public class Banco implements ClientModInitializer
                 final var hit = mc().player.raycast(mc().player.getBlockInteractionRange(), 1.0F, false);
                 log("INFO   player " + mc().player.getPos() + " pitch " + mc().player.getPitch() + " hits "
                         + (hit instanceof net.minecraft.util.hit.BlockHitResult bh ? bh.getBlockPos().subtract(base).toShortString() + " " + bh.getSide() : hit.getType())
-                        + ", WaveMatica decides " + ch.endte.syncmatica.wavematica.easyplace.WaterBucket.decide(mc())
+                        + ", WaveMatica decides " + ch.endte.syncmatica.wavematica.easyplace.WaterBucket.decide(mc()).verdict()
                         + ", held keys " + fi.dy.masa.malilib.hotkeys.KeybindMulti.getActiveKeysString());
                 final boolean eaten = input.onMouseClick(0, 0, 1, 1, mc());
                 input.onMouseClick(0, 0, 1, 0, mc());

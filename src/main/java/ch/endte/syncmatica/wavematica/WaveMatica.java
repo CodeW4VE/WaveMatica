@@ -35,7 +35,7 @@ public final class WaveMatica
      * the server then asks for our feature list, exactly as it does with sakura.5
      * ("0.3.14-sakura.5"). A plain "0.1.0" would be read as Syncmatica 0.1 and lose features.
      */
-    public static final String PROTOCOL_VERSION = "0.3.14-wavematica.1.4.0";
+    public static final String PROTOCOL_VERSION = "0.3.14-wavematica.1.4.1";
 
     // hashes waiting for a download to finish, and what to do then
     private static final Set<UUID> PENDING_LOAD = ConcurrentHashMap.newKeySet();

@@ -30,6 +30,8 @@ public final class WaveMaticaConfigs implements IConfigHandler
 
     public static final ConfigOptionList EASY_PLACE_WATER_BUCKET =
             (ConfigOptionList) new ConfigOptionList("easyPlaceWaterBucketBehaviour", WaterBucketMode.WATERLOGGED).apply(PREFIX);
+    public static final ConfigBoolean EASY_PLACE_STACK_EMPTY_BUCKETS =
+            (ConfigBoolean) new ConfigBoolean("easyPlaceStackEmptyBuckets", true).apply(PREFIX);
     public static final ConfigBoolean MATERIAL_LIST_CONTAINER_ITEMS =
             (ConfigBoolean) new ConfigBoolean("materialListContainerItems", true).apply(PREFIX);
     public static final ConfigBoolean MATERIAL_LIST_ENTITIES =
@@ -37,6 +39,7 @@ public final class WaveMaticaConfigs implements IConfigHandler
 
     public static final List<IConfigBase> OPTIONS = ImmutableList.of(
             EASY_PLACE_WATER_BUCKET,
+            EASY_PLACE_STACK_EMPTY_BUCKETS,
             MATERIAL_LIST_CONTAINER_ITEMS,
             MATERIAL_LIST_ENTITIES);
 

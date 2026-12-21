@@ -28,6 +28,8 @@ public final class WaveMaticaClient implements ClientModInitializer
         if (FabricLoader.getInstance().isModLoaded("malilib"))
         {
             ch.endte.syncmatica.wavematica.config.WaveMaticaConfigs.init();
+            fi.dy.masa.malilib.event.TickHandler.getInstance().registerClientTickHandler(
+                    ch.endte.syncmatica.wavematica.easyplace.EmptyBuckets::tick);
         }
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> dispatcher.register(
@@ -45,6 +47,13 @@ public final class WaveMaticaClient implements ClientModInitializer
                                     VersionCheck.skip(StringArgumentType.getString(c, "version"));
                                     return 1;
                                 })))
+                        .then(ClientCommandManager.literal("why").executes(c -> {
+                            if (FabricLoader.getInstance().isModLoaded("litematica"))
+                            {
+                                ch.endte.syncmatica.wavematica.easyplace.Why.print(c.getSource()::sendFeedback);
+                            }
+                            return 1;
+                        }))
                         .then(ClientCommandManager.literal("version").executes(c -> {
                             c.getSource().sendFeedback(Text.literal("WaveMatica " + VersionCheck.installed()));
                             return 1;
