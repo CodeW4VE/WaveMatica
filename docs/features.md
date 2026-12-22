@@ -85,6 +85,8 @@ Since 1.4.1:
 - The bucket works from the off hand when the main hand is empty.
 - `/wavematica why` says what WaveMatica makes of the block you are looking at, and why.
 - Works with Litemoretica, which used to block the bucket with "Action prevented by Easy Place".
+- With the render layers limited, a refusal gives its real reason (already wet, no water here). "That layer is hidden" is
+  only said when the water would go into a hidden layer.
 
 ## WaveMatica and All tabs in Litematica's config
 
@@ -104,5 +106,5 @@ Update notices have a **[Don't show again]** link: that version is not announced
   (with a ` (2)` suffix if a different file already has that name). It is greyed out when you already have that exact file.
 - **Placements stay loaded.** A loaded shared placement is still there after changing dimension and after leaving and
   joining the same server again. With regular Syncmatica it disappears and has to be loaded again from the menu.
-- **Open schematics folder** button in Litematica's main menu (under Material Lists) and on the shared placements screen.
+- **Open schematics folder** button in Litematica's main menu (right of Schematic Manager) and on the shared placements screen.
 - Rows of the shared placements screen cut long names instead of letting the buttons cover them.

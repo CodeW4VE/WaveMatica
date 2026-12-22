@@ -141,15 +141,20 @@ public final class WaterBucket
         {
             return new Decision(Verdict.REFUSE, "too_far", clicked, target, wanted, now);
         }
-        if (!DataManager.getRenderLayerRange().isPositionWithinRange(target))
-        {
-            return new Decision(Verdict.REFUSE, "hidden_layer", clicked, target, wanted, now);
-        }
 
         final WaterBucketMode mode = WaveMaticaConfigs.waterBucket();
         final boolean wantsWaterlogged = isWaterlogged(wanted);
         final boolean wantsSource = wanted.isOf(Blocks.WATER) && wanted.getFluidState().isStill();
 
+        // The hidden layer only matters where the water would really go: clicking a wet block or one
+        // that takes no water sends it to the neighbour, usually outside of the shown layers, and
+        // then the real reason is "already wet" or "no water here" (Hugo got "hidden" for those).
+        final boolean wouldPour = wantsWaterlogged && now.getBlock() == wanted.getBlock() && takesWater(mc.world, target)
+                || wantsSource && !takesWater(mc.world, target) && (now.isAir() || now.canBucketPlace(Fluids.WATER)) && !isWaterSource(now.getFluidState());
+        if (wouldPour && !DataManager.getRenderLayerRange().isPositionWithinRange(target))
+        {
+            return new Decision(Verdict.REFUSE, "hidden_layer", clicked, target, wanted, now);
+        }
         if (wantsWaterlogged && now.getBlock() == wanted.getBlock() && takesWater(mc.world, target))
         {
             return new Decision(mode.waterlogged() ? Verdict.POUR : Verdict.REFUSE,

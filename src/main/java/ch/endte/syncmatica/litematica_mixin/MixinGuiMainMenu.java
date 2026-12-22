@@ -44,9 +44,11 @@ public class MixinGuiMainMenu extends GuiBase {
         materials.setHoverStrings(StringUtils.translate(available ? "wavematica.gui.hover.material_lists"
                 : ch.endte.syncmatica.wavematica.WaveMatica.olderMankeListTookOver()
                         ? "wavematica.gui.hover.material_lists_old" : "wavematica.gui.hover.material_lists_off"));
-        // WaveMatica: the schematics folder, in the gap Litematica leaves right under "Load Schematics"
-        // (y 96, before "Area Editor" at 118): always on screen, whatever the GUI scale.
-        final ButtonGeneric folder = new ButtonGeneric(12, 30 + 22 * 3, litematicaWidth, 20,
+        // WaveMatica: the schematics folder, with the other WaveMatica buttons. In the own column it
+        // sits right of "Schematic Manager" (y 118, Hugo); in the fallback, under "Material Lists"
+        // (y 96, still above "Schematic Manager").
+        final int folderY = y == 30 + 22 ? 118 : y + 22;
+        final ButtonGeneric folder = new ButtonGeneric(x, folderY, width, 20,
                 StringUtils.translate("wavematica.gui.button.open_folder"));
         folder.setHoverStrings(StringUtils.translate("wavematica.gui.hover.open_folder"));
         addButton(folder, (b, mouse) -> ch.endte.syncmatica.wavematica.WaveMatica.openSchematicsFolder());
@@ -68,6 +70,8 @@ public class MixinGuiMainMenu extends GuiBase {
         for (final MainMenuButtonType type : MainMenuButtonType.values()) {
             width = Math.max(width, getStringWidth(type.getTranslatedKey()) + 30);
         }
+
+        width = Math.max(width, getStringWidth(StringUtils.translate("wavematica.gui.button.open_folder")) + 10);
 
         for (final SelectionMode mode : SelectionMode.values()) {
             final String label = StringUtils.translate("litematica.gui.button.area_selection_mode", mode.getDisplayName());

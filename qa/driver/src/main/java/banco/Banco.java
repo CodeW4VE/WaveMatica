@@ -1102,6 +1102,7 @@ public class Banco implements ClientModInitializer
             add("back to the bucket", 1, () -> { mc().player.getInventory().selectedSlot = 0; return true; });
 
             nuevos141();
+            nuevos142();
             menus();
         }
 
@@ -1119,7 +1120,7 @@ public class Banco implements ClientModInitializer
             click("dry slab, bucket in the off hand", 0, false);
             check("OFF HAND: it gets the water", () -> wet(0));
             add("/wavematica why on it", 1, () -> { cmd("item replace entity @s weapon.offhand with air"); mc().player.networkHandler.sendChatCommand("wavematica why"); return true; });
-            add("why answers", 100, () -> hudChat().stream().anyMatch(l -> l.startsWith("WaveMatica 1.4.1")));
+            add("why answers", 100, () -> hudChat().stream().anyMatch(l -> l.startsWith("WaveMatica 1.4.")));
             check("why says it already has water", () -> hudChat().stream().anyMatch(l -> l.contains("REFUSE") && l.contains("already has water")));
 
             // survival: a slab in hand, the water buckets in the inventory, one empty bucket lying around
@@ -1187,6 +1188,37 @@ public class Banco implements ClientModInitializer
             sleep(10);
         }
 
+        /** 1.4.2: with the render layers limited, the real reason, not "that layer is hidden" (Hugo). */
+        private void nuevos142()
+        {
+            add("render layers: single layer at the slabs, x4 wet, x0 dry", 1, () -> {
+                ch.endte.syncmatica.wavematica.config.WaveMaticaConfigs.EASY_PLACE_WATER_BUCKET.setOptionListValue(ch.endte.syncmatica.wavematica.config.WaterBucketMode.WATERLOGGED);
+                cmd("setblock " + p(0, 0, 0) + " oak_slab");
+                cmd("setblock " + p(4, 0, 0) + " oak_slab[waterlogged=true]");
+                DataManager.getRenderLayerRange().setLayerMode(fi.dy.masa.malilib.util.LayerMode.SINGLE_LAYER);
+                DataManager.getRenderLayerRange().setLayerSingle(base.getY());
+                return true;
+            });
+            sleep(10);
+            click("wet slab, layers limited", 4, false);
+            check("LAYERS: wet slab says already wet", () -> reason("already_wet") && wet(4) && air(4, 1));
+            click("stone, layers limited", 5, false);
+            check("LAYERS: stone says no water here", () -> reason("no_water_here") && air(5, 1));
+            add("hide the slabs' layer", 1, () -> { DataManager.getRenderLayerRange().setLayerSingle(base.getY() + 1); return true; });
+            sleep(10);
+            click("dry slab in a hidden layer", 0, false);
+            check("LAYERS: dry slab in a hidden layer says hidden, stays dry", () -> reason("hidden_layer") && !wet(0));
+            add("render layers back to all", 1, () -> { DataManager.getRenderLayerRange().setLayerMode(fi.dy.masa.malilib.util.LayerMode.ALL); return true; });
+            sleep(10);
+        }
+
+        private boolean reason(final String want)
+        {
+            final String got = ch.endte.syncmatica.wavematica.easyplace.WaterBucket.decide(mc()).reason();
+            log("INFO   reason " + got + " (want " + want + ")");
+            return want.equals(got);
+        }
+
         private boolean inv(final String when)
         {
             final var inv = mc().player.getInventory();
@@ -1217,7 +1249,7 @@ public class Banco implements ClientModInitializer
 
         private void menus()
         {
-            for (final int scale : new int[] {1, 2})
+            for (final int scale : new int[] {3, 4, 1, 2})
             {
                 add("gui scale " + scale + ", Litematica's menu", 1, () -> {
                     Items.scale(scale);
@@ -1226,9 +1258,13 @@ public class Banco implements ClientModInitializer
                 });
                 sleep(20);
                 shot("a2-menu-escala" + scale);
-                check("scale " + scale + ": folder button under Load Schematics", () -> {
+                check("scale " + scale + ": folder button with the WaveMatica column", () -> {
                     final var b = button(fi.dy.masa.malilib.util.StringUtils.translate("wavematica.gui.button.open_folder"));
-                    return b != null && b.getX() == 12 && b.getY() == 96;
+                    final var sync = button(ch.endte.syncmatica.litematica.gui.MainMenuButtonType.VIEW_SYNCMATICS.getTranslatedKey());
+                    if (b == null || sync == null) return false;
+                    log("INFO   folder at " + b.getX() + "," + b.getY() + " w " + b.getWidth() + ", View Syncmatics at " + sync.getX() + "," + sync.getY());
+                    // own column: right of Schematic Manager (y 118); fallback: under Material Lists (y 96)
+                    return b.getX() == sync.getX() && b.getWidth() == sync.getWidth() && b.getY() == (sync.getY() == 30 ? 118 : 96);
                 });
                 check("scale " + scale + ": every button inside the screen", () -> {
                     final int w = mc().currentScreen.width;
