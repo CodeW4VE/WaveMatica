@@ -43,7 +43,7 @@ public class Banco implements ClientModInitializer
 {
     private record Step(String name, int timeoutTicks, BooleanSupplier body) { }
 
-    private static final String ADDRESS = "127.0.0.1:25599";
+    private static final String ADDRESS = "127.0.0.1:" + System.getenv().getOrDefault("BANCO_PUERTO", "25599");
     private final List<Step> steps = new ArrayList<>();
     private int index = 0;
     private int ticksInStep = 0;
@@ -93,6 +93,7 @@ public class Banco implements ClientModInitializer
             case "extrassinservux" -> new Items().extras(false, false);
             case "agua" -> new Agua().agua();
             case "silenciar" -> silenciar();
+            case "hud" -> hud();
             default -> log("FAIL unknown script " + script);
         }
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((msg, overlay) -> chat.add(msg.getString()));
@@ -417,6 +418,114 @@ public class Banco implements ClientModInitializer
         sleep(10);
         shot("4-pendientes");
         add("close at the end", 1, () -> { mc().setScreen(null); return true; });
+    }
+
+    /** 1.4.3: materialListHud in the WaveMatica tab and MankeList's J key are the same switch. */
+    private void hud()
+    {
+        joined();
+        if ("2".equals(System.getenv("BANCO_FASE")))
+        {
+            check("after a restart: still off", () -> !hudOn() && !hudOption().getBooleanValue());
+            sleep(60);
+            shot("h4-reinicio-apagado");
+            add("press J", 1, () -> pressJ());
+            add("J turns it on again", 40, () -> hudOn() && hudOption().getBooleanValue() && hudSaved(true));
+            return;
+        }
+        check("on by default", () -> hudOn() && hudOption().getBooleanValue() && !hudOption().isModified());
+        add("share deco", 600, () -> { copyIn("deco.litematic"); return share("deco.litematic", "deco", 5); });
+        add("deco listed", 600, () -> placement("deco") != null);
+        add("server offers /ml open", 400, () -> (boolean) callWave("serverHasMaterialLists"));
+        add("make the list", 1, () -> { callWave("openMaterials", placement("deco")); return true; });
+        add("checklist opens", 400, () -> screenIs("ChecklistScreen"));
+        add("close", 1, () -> { mc().setScreen(null); return true; });
+        sleep(20);
+        shot("h1-encendido");
+        add("open Litematica's config", 1, () -> { mc().setScreen(new fi.dy.masa.litematica.gui.GuiConfigs()); return true; });
+        sleep(10);
+        add("click the WaveMatica tab", 1, () -> clickAt(tabButton()));
+        sleep(10);
+        add("click the switch", 1, () -> clickAt(hudButton()));
+        check("the click turned the HUD off", () -> !hudOn() && hudOption().isModified());
+        shot("h2-opcion");
+        add("close the config", 1, () -> { mc().currentScreen.close(); mc().setScreen(null); return true; });
+        check("saved in mankelist.json", () -> hudSaved(false));
+        check("not duplicated in wavematica.json", () -> {
+            final Path f = gameDir().resolve("config/wavematica/wavematica.json");
+            try { return Files.exists(f) && !Files.readString(f).contains("materialListHud"); } catch (Exception e) { return false; }
+        });
+        sleep(20);
+        shot("h3-apagado");
+        add("press J", 1, () -> pressJ());
+        add("J turns it on and the option follows", 40, () -> hudOn() && hudOption().getBooleanValue());
+        add("press J again", 1, () -> pressJ());
+        add("off for the restart", 40, () -> !hudOn() && !hudOption().getBooleanValue() && hudSaved(false));
+    }
+
+    private static fi.dy.masa.malilib.config.options.ConfigBoolean hudOption()
+    {
+        return ch.endte.syncmatica.wavematica.config.WaveMaticaConfigs.MATERIAL_LIST_HUD;
+    }
+
+    private static boolean hudOn()
+    {
+        try
+        {
+            final Class<?> c = Class.forName("xyz.w4ve.mankelist.client.MankeListConfig");
+            return c.getField("hudEnabled").getBoolean(c.getMethod("get").invoke(null));
+        }
+        catch (final ReflectiveOperationException e) { throw new RuntimeException(e); }
+    }
+
+    private boolean hudSaved(final boolean value)
+    {
+        try { return Files.readString(gameDir().resolve("config/mankelist.json")).contains("\"hudEnabled\": " + value); }
+        catch (final Exception e) { return false; }
+    }
+
+    private static boolean pressJ()
+    {
+        net.minecraft.client.option.KeyBinding.onKeyPressed(net.minecraft.client.util.InputUtil.fromTranslationKey("key.keyboard.j"));
+        return true;
+    }
+
+    private static fi.dy.masa.malilib.gui.button.ButtonBase tabButton()
+    {
+        final String label = fi.dy.masa.malilib.util.StringUtils.translate("wavematica.gui.button.config_tab.wavematica");
+        final var bs = ((IGuiBase) mc().currentScreen).getButtons();
+        return bs.get(Items.labels().indexOf(label));
+    }
+
+    /** The on/off button of materialListHud, found in the rows malilib is showing. */
+    private static fi.dy.masa.malilib.gui.button.ButtonBase hudButton()
+    {
+        try
+        {
+            final var m = fi.dy.masa.malilib.gui.GuiListBase.class.getDeclaredMethod("getListWidget");
+            m.setAccessible(true);
+            final Object list = m.invoke(mc().currentScreen);
+            final var rows = fi.dy.masa.malilib.gui.widgets.WidgetListBase.class.getDeclaredField("listWidgets");
+            rows.setAccessible(true);
+            final var subs = fi.dy.masa.malilib.gui.widgets.WidgetContainer.class.getDeclaredField("subWidgets");
+            subs.setAccessible(true);
+            for (final Object row : (java.util.List<?>) rows.get(list))
+            {
+                final var entry = ((fi.dy.masa.malilib.gui.widgets.WidgetConfigOption) row).getEntry();
+                if (entry.getConfig() != hudOption()) continue;
+                for (final Object w : (java.util.List<?>) subs.get(row))
+                    if (w instanceof fi.dy.masa.malilib.gui.button.ConfigButtonBoolean b) return b;
+            }
+        }
+        catch (final ReflectiveOperationException e) { throw new RuntimeException(e); }
+        return null;
+    }
+
+    private static boolean clickAt(final fi.dy.masa.malilib.gui.button.ButtonBase b)
+    {
+        if (b == null) return false;
+        mc().currentScreen.mouseClicked(b.getX() + b.getWidth() / 2.0, b.getY() + 5, 0); // malilib says false even when it took it
+        return true;
     }
 
     private void sinMankeList()
@@ -1316,7 +1425,7 @@ public class Banco implements ClientModInitializer
             shot("a3-config-all");
             add("press WaveMatica", 1, () -> pressLabel(tab("wavematica")));
             sleep(10);
-            check("WaveMatica: its four options", () -> shown().equals(java.util.Set.of("easyPlaceWaterBucketBehaviour", "easyPlaceStackEmptyBuckets", "materialListContainerItems", "materialListEntities")));
+            check("WaveMatica: its five options", () -> shown().equals(java.util.Set.of("easyPlaceWaterBucketBehaviour", "easyPlaceStackEmptyBuckets", "materialListContainerItems", "materialListEntities", "materialListHud")));
             shot("a4-config-wavematica");
             add("press Generic", 1, () -> pressLabel(fi.dy.masa.malilib.util.StringUtils.translate("litematica.gui.button.config_gui.generic")));
             sleep(10);

@@ -3,7 +3,7 @@
 # Fase 1 lo pulsa, fase 2 reinicia el cliente (no avisa), fase 3 con minimum 9.9.9 (avisa igual, sin enlace).
 set -u
 B=$(cd "$(dirname "$0")" && pwd)
-W=$B/../build/libs/wavematica-1.4.1+1.21.jar
+W=$B/../build/libs/wavematica-1.4.3+1.21.jar
 web=$B/resultados/web-silenciar; port=25602
 kill $(pgrep -f "jars/fabric-server[.]jar") 2>/dev/null; sleep 2
 rm -rf $B/server/world $B/server/syncmatics $B/server/config $B/clientes/silenciar "$web" $B/resultados/silenciar*

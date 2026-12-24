@@ -24,6 +24,8 @@
     "wavematica.config.comment.materialListContainerItems": "La material list también cuenta los ítems dentro de los contenedores\ndel schematic (el icono del cofre). Es el mismo interruptor de la lista",
     "wavematica.config.prettyName.materialListEntities": "Material list: entidades",
     "wavematica.config.comment.materialListEntities": "La material list también cuenta vagonetas, botes, soportes de armadura,\nmarcos, cuadros... y lo que llevan (el icono de la vagoneta).\nEs el mismo interruptor de la lista",
+    "wavematica.config.prettyName.materialListHud": "HUD de la material list",
+    "wavematica.config.comment.materialListHud": "Muestra en pantalla la material list compartida del server (MankeList).\nEs lo mismo que su tecla: J por defecto. Shift + J abre el resto de sus ajustes",
     "wavematica.gui.button.config_tab.all": "Todo",
     "wavematica.gui.button.config_tab.wavematica": "WaveMatica",
     "wavematica.gui.hover.config_tab.all": "Todas las opciones en una lista: escribe para buscar",

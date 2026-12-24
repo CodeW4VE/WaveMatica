@@ -3,7 +3,7 @@
 # Necesita schems/agua.litematic (python3 hacer_agua.py). Mundo nuevo cada vez.
 set -u
 B=$(cd "$(dirname "$0")" && pwd)
-W=$B/../build/libs/wavematica-1.4.1+1.21.jar
+W=$B/../build/libs/wavematica-1.4.3+1.21.jar
 kill $(pgrep -f "jars/fabric-server[.]jar") 2>/dev/null; sleep 2
 rm -rf $B/server/world $B/server/syncmatics $B/server/config $B/clientes/agua $B/resultados/agua*
 mkdir -p $B/server/syncmatics $B/clientes/agua/config/wavematica

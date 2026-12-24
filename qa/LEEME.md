@@ -38,5 +38,5 @@ WaveMatica 1.4: `hacer_agua.py` (litemapy) arma `schems/agua.litematic`. `./agua
 se lo come, la tecla de usar de vanilla), botones del menú de Litematica con GUI scale 1 y 2, pestañas All / WaveMatica de la
 config y la migración de `materials.json`. `./correr-silenciar.sh`: "[Don't show again]" del aviso de actualización en 3 fases
 (pulsarlo, reiniciar, versión por debajo de `minimum`). `./todo-1.4.sh` = la batería de siempre con el jar 1.4.
-En Windows: `./agua-windows.sh` (JAVA_HOME con JDK 21, antes `gradle -p driver bancoLaunch`). Desde 1.4.2 el guion también
+En Windows: `./agua-windows.sh` (JAVA_HOME con JDK 21, antes `gradle -p driver bancoLaunch`). `./hud.sh` (1.4.3): `materialListHud` en la pestaña WaveMatica contra la tecla J, en 2 fases. Desde 1.4.2 `agua` también
 prueba render layers (motivo real, no "capa oculta") y el botón de la carpeta en la columna de WaveMatica con GUI scale 1 a 4.

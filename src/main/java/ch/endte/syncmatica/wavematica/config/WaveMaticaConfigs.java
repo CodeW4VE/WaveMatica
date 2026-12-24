@@ -37,11 +37,20 @@ public final class WaveMaticaConfigs implements IConfigHandler
     public static final ConfigBoolean MATERIAL_LIST_ENTITIES =
             (ConfigBoolean) new ConfigBoolean("materialListEntities", true).apply(PREFIX);
 
-    public static final List<IConfigBase> OPTIONS = ImmutableList.of(
+    /** Lives in MankeList's config, not in wavematica.json: see {@link MaterialListHud}. */
+    public static final ConfigBoolean MATERIAL_LIST_HUD =
+            (ConfigBoolean) new MaterialListHud("materialListHud").apply(PREFIX);
+
+    /** What wavematica.json keeps. */
+    private static final List<IConfigBase> SAVED = ImmutableList.of(
             EASY_PLACE_WATER_BUCKET,
             EASY_PLACE_STACK_EMPTY_BUCKETS,
             MATERIAL_LIST_CONTAINER_ITEMS,
             MATERIAL_LIST_ENTITIES);
+
+    /** What the tabs show. */
+    public static final List<IConfigBase> OPTIONS = MaterialListHud.available()
+            ? ImmutableList.<IConfigBase>builder().addAll(SAVED).add(MATERIAL_LIST_HUD).build() : SAVED;
 
     /** Not shown in any tab: the version whose update notice the player turned off ("Don't show again"). */
     public static final ConfigString SKIPPED_UPDATE = new ConfigString("skippedUpdate", "");
@@ -72,7 +81,7 @@ public final class WaveMaticaConfigs implements IConfigHandler
             final JsonElement element = JsonUtils.parseJsonFileAsPath(file);
             if (element != null && element.isJsonObject())
             {
-                ConfigUtils.readConfigBase(element.getAsJsonObject(), CATEGORY, OPTIONS);
+                ConfigUtils.readConfigBase(element.getAsJsonObject(), CATEGORY, SAVED);
                 ConfigUtils.readConfigBase(element.getAsJsonObject(), STATE_CATEGORY, STATE);
             }
             return;
@@ -118,7 +127,7 @@ public final class WaveMaticaConfigs implements IConfigHandler
         {
             Files.createDirectories(file().getParent());
             final JsonObject root = new JsonObject();
-            ConfigUtils.writeConfigBase(root, CATEGORY, OPTIONS);
+            ConfigUtils.writeConfigBase(root, CATEGORY, SAVED);
             ConfigUtils.writeConfigBase(root, STATE_CATEGORY, STATE);
             JsonUtils.writeJsonToFileAsPath(root, file());
         }

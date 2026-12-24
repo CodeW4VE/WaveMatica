@@ -94,6 +94,9 @@ Litematica's configuration screen gets a **WaveMatica** tab with WaveMatica's ow
 material list switches), and an **All** tab with every Litematica option in one searchable list. When the tabs do not
 fit in one row they wrap into a second one.
 
+`materialListHud` (since 1.4.3) turns the shared material list on your screen on and off. It is the same switch as the
+`J` key; `Shift+J` opens the rest of its settings.
+
 Update notices have a **[Don't show again]** link: that version is not announced any more, the next one is.
 `/wavematica skip <version>` does the same.
 

@@ -12,6 +12,6 @@ unset DBUS_SESSION_BUS_ADDRESS
 export BANCO_GUION=$guion BANCO_OUT=$B/resultados/$guion.txt BANCO_SCHEMS=$B/schems
 mkdir -p "$B/resultados"; rm -f "$BANCO_OUT"
 cd "$dir"
-timeout 900 xvfb-run -a -s '-screen 0 854x480x24 -nolisten tcp' \
-  java -Duser.home="$dir" @"$B/driver/launch.args" --username "$user" --quickPlayMultiplayer 127.0.0.1:25599 > "$B/resultados/$guion.log" 2>&1 || echo "salida $?" >> "$BANCO_OUT"
+timeout 900 xvfb-run -a -n "${BANCO_PANTALLA:-99}" -s '-screen 0 854x480x24 -nolisten tcp' \
+  java -Duser.home="$dir" @"$B/driver/launch.args" --username "$user" --quickPlayMultiplayer 127.0.0.1:${BANCO_PUERTO:-25599} > "$B/resultados/$guion.log" 2>&1 || echo "salida $?" >> "$BANCO_OUT"
 cat "$BANCO_OUT"
