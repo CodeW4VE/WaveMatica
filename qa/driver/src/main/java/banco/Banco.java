@@ -94,6 +94,9 @@ public class Banco implements ClientModInitializer
             case "agua" -> new Agua().agua();
             case "silenciar" -> silenciar();
             case "hud" -> hud();
+            case "menu" -> menu();
+            case "shapes" -> shapes();
+            case "sinmod" -> sinMod();
             default -> log("FAIL unknown script " + script);
         }
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((msg, overlay) -> chat.add(msg.getString()));
@@ -392,7 +395,10 @@ public class Banco implements ClientModInitializer
         add("press the first check", 1, () -> press("✔"));
         add("one material checked", 200, () -> countEntries("done", true) == 1);
         add("press Claim", 1, () -> press("Claim"));
+        add("asks how much", 40, () -> screenIs("TakeScreen"));
+        add("take all of it", 1, () -> press("All that is left"));
         add("one material claimed by me", 200, () -> claimedBy(mc().getSession().getUsername()) == 2);
+        add("back to the checklist", 1, () -> press("Done"));
         sleep(20);
         shot("3-checklist-marcada");
         add("close", 1, () -> { mc().setScreen(null); return true; });
@@ -410,7 +416,7 @@ public class Banco implements ClientModInitializer
                     .actionPerformedWithButton(null, 0);
             return true;
         });
-        add("checklist opens from Litematica's menu", 200, () -> screenIs("ChecklistScreen"));
+        add("MankeList's menu opens from Litematica's", 200, () -> screenIs("MenuScreen"));
         add("close from the menu", 1, () -> { mc().setScreen(null); return true; });
         add("/ml open by name", 1, () -> { cmd("ml open deco"); return true; });
         add("checklist opens by name", 400, () -> screenIs("ChecklistScreen"));
@@ -421,6 +427,289 @@ public class Banco implements ClientModInitializer
     }
 
     /** 1.4.3: materialListHud in the WaveMatica tab and MankeList's J key are the same switch. */
+    private void click(final int slot, final int button, final net.minecraft.screen.slot.SlotActionType type)
+    {
+        mc().interactionManager.clickSlot(mc().player.currentScreenHandler.syncId, slot, button, type, mc().player);
+    }
+
+    private String slotName(final int slot)
+    {
+        return mc().player.currentScreenHandler.slots.size() < 45 ? "" : mc().player.currentScreenHandler.getSlot(slot).getStack().getName().getString();
+    }
+
+    private boolean chestOpen()
+    {
+        return mc().currentScreen instanceof net.minecraft.client.gui.screen.ingame.GenericContainerScreen && !slotName(44).equals("Air");
+    }
+
+    private boolean nothingTaken()
+    {
+        return mc().player.currentScreenHandler.getCursorStack().isEmpty() && mc().player.getInventory().isEmpty();
+    }
+
+    /** ShapeBoard's chest menu, and a material shared with the player of sinMod(). */
+    private void shapes()
+    {
+        joined();
+        add("empty hands", 1, () -> { cmd("clear @s"); return true; });
+        add("a zone with numbers", 1, () -> {
+            final int x = home.getX(), z = home.getZ();
+            cmd("shapeboard createbox pit " + (x - 20) + " -63 " + (z - 20) + " " + (x + 20) + " -61 " + (z + 20));
+            cmd("shapeboard rename pit The Pit");
+            cmd("shapeboard createbox far 1000 -63 1000 1040 -61 1040");
+            cmd("scoreboard players set Nuevo pit_break 1234");
+            cmd("scoreboard players set Ana pit_break 5000");
+            cmd("shapeboard range pit -63 -61");
+            cmd("shapeboard scan pit");
+            return true;
+        });
+        add("scan done", 600, () -> said("progress —"));
+        sleep(40);
+        add("plain /shapeboard", 1, () -> { cmd("shapeboard"); return true; });
+        add("the menu opens", 100, this::chestOpen);
+        check("my zone first", () -> slotName(0).equals("The Pit"));
+        check("my numbers and rank", () -> mc().player.currentScreenHandler.getSlot(0).getStack().get(net.minecraft.component.DataComponentTypes.LORE).lines().toString().matches("(?s).*1[.,]234 \\(#2\\).*"));
+        sleep(5);
+        shot("s1-menu");
+        add("take with a click", 1, () -> { click(36, 0, net.minecraft.screen.slot.SlotActionType.PICKUP); return true; });
+        sleep(10);
+        check("nothing taken", this::nothingTaken);
+        add("shift click", 1, () -> { click(36, 0, net.minecraft.screen.slot.SlotActionType.QUICK_MOVE); return true; });
+        sleep(10);
+        check("nothing taken by shift", this::nothingTaken);
+        add("number key", 1, () -> { click(36, 2, net.minecraft.screen.slot.SlotActionType.SWAP); return true; });
+        sleep(10);
+        check("nothing taken by number", this::nothingTaken);
+        add("throw", 1, () -> { click(36, 1, net.minecraft.screen.slot.SlotActionType.THROW); return true; });
+        sleep(10);
+        check("nothing thrown", () -> nothingTaken() && slotName(36).equals("How it works") && mc().world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, mc().player.getBoundingBox().expand(20), e -> true).isEmpty());
+        add("sidebar off", 1, () -> { click(38, 0, net.minecraft.screen.slot.SlotActionType.PICKUP); return true; });
+        add("it says so", 60, () -> slotName(38).equals("Sidebar: off") && said("Sidebar hidden"));
+        add("sidebar on", 1, () -> { click(38, 0, net.minecraft.screen.slot.SlotActionType.PICKUP); return true; });
+        add("it says on", 60, () -> slotName(38).equals("Sidebar: on"));
+        add("next view", 1, () -> { click(40, 0, net.minecraft.screen.slot.SlotActionType.PICKUP); return true; });
+        add("blocks broken", 60, () -> slotName(40).equals("Showing: blocks broken"));
+        add("next view again", 1, () -> { click(40, 0, net.minecraft.screen.slot.SlotActionType.PICKUP); return true; });
+        add("blocks placed", 60, () -> slotName(40).equals("Showing: blocks placed"));
+        add("messages off", 1, () -> { click(42, 0, net.minecraft.screen.slot.SlotActionType.PICKUP); return true; });
+        add("messages say off", 60, () -> slotName(42).equals("Zone messages: off"));
+        shot("s2-menu");
+        add("back to normal", 1, () -> { cmd("shapeboard view reset"); cmd("shapeboard quiet off"); chat.clear(); return true; });
+        add("open the zone", 1, () -> { click(0, 0, net.minecraft.screen.slot.SlotActionType.PICKUP); return true; });
+        add("closed, with its top", 60, () -> mc().currentScreen == null && said("#1 Ana"));
+        add("again", 1, () -> { cmd("shapeboard menu"); return true; });
+        add("the menu is back", 60, this::chestOpen);
+        add("right click", 1, () -> { chat.clear(); click(0, 1, net.minecraft.screen.slot.SlotActionType.PICKUP); return true; });
+        add("its progress", 60, () -> said("Left to dig"));
+        // half of a material, for the other player
+        add("share deco", 600, () -> { copyIn("deco.litematic"); return share("deco.litematic", "deco", 5); });
+        add("deco listed", 600, () -> placement("deco") != null);
+        add("make the list", 1, () -> { cmd("ml open deco"); return true; });
+        add("checklist", 400, () -> screenIs("ChecklistScreen"));
+        add("close it", 1, () -> { mc().setScreen(null); return true; });
+        add("take one of the first", 1, () -> { cmd("ml take 1 " + firstMaterial()); return true; });
+        add("the rest is free", 100, () -> said("is farming 1 of") && said("still free"));
+    }
+
+    private static String firstMaterial()
+    {
+        String best = "";
+        int most = 0;
+        for (final Object e : (List<?>) get(((List<?>) client("lists")).get(0), "entries"))
+        {
+            if ((Integer) get(e, "count") > most) { most = (Integer) get(e, "count"); best = (String) get(e, "id"); }
+        }
+        return best.replace("minecraft:", "");
+    }
+
+    /** Somebody without MankeList and without op, after shapes(). BANCO_MATERIAL is the one that was shared. */
+    private void sinMod()
+    {
+        final String mat = System.getenv("BANCO_MATERIAL");
+        joined();
+        add("plain /ml", 1, () -> { cmd("ml"); return true; });
+        add("the menu, in chat", 100, () -> said("What we are building") && said("[Take some]") && said("[My materials]"));
+        sleep(10);
+        shot("n1-menu-chat");
+        add("take the rest", 1, () -> { cmd("ml take all " + mat); return true; });
+        add("shared", 100, () -> said("Viejo is farming"));
+        add("my progress", 1, () -> { cmd("ml have 2 " + mat); return true; });
+        add("mine", 60, () -> { cmd("ml mine"); return true; });
+        add("only my part", 100, () -> said(": 2 of "));
+        add("give mine back", 1, () -> { chat.clear(); cmd("ml unclaim " + mat); return true; });
+        add("mine is free", 100, () -> said("up for grabs again (Viejo unclaimed it)"));
+        add("not the other one's", 1, () -> { cmd("ml unclaim " + mat); return true; });
+        add("refused", 100, () -> said("is claimed by Nuevo"));
+        add("take again", 1, () -> { cmd("ml claim " + mat); return true; });
+        add("raw", 1, () -> { cmd("ml raw"); return true; });
+        add("raw answers", 100, () -> said("Left to farm for"));
+        add("progress", 1, () -> { cmd("ml progress"); return true; });
+        add("progress answers", 400, () -> { if (!said("Built: ")) { if (ticksInStep % 60 == 59) { cmd("ml progress"); } return false; } return true; });
+        add("staff only", 1, () -> { cmd("ml stockarea list"); return true; });
+        add("closed to members", 100, () -> said("Unknown or incomplete") || said("Incorrect argument"));
+        add("shapeboard without op", 1, () -> { cmd("shapeboard"); return true; });
+        add("its menu opens", 100, this::chestOpen);
+        sleep(5);
+        shot("n2-shapeboard");
+    }
+
+    private boolean said(final String part)
+    {
+        return chat.stream().anyMatch(c -> c.contains(part));
+    }
+
+    private net.minecraft.util.math.BlockPos firstBlock;
+
+    /** MankeList 1.1: the menu, shares, raw materials and build progress, with the three real schematics of the bolt. */
+    private void menu()
+    {
+        final String[] bolt = {"Bolt_Mines_1_Mines", "Bolt_Mines_2_Amethyst", "Bolt_Mines_3_Copper"};
+        joined();
+        for (final String b : bolt)
+        {
+            add("share " + b, 1200, () -> { copyIn(b + ".litematic"); return share(b + ".litematic", b, 8); });
+            add(b + " listed", 1200, () -> placement(b) != null);
+            add("list of " + b, 1, () -> { cmd("ml open " + b); return true; });
+            add("checklist of " + b, 1200, () -> screenIs("ChecklistScreen") && b.toLowerCase().equals(listName()));
+            add("close", 1, () -> { mc().setScreen(null); return true; });
+        }
+        sleep(40);
+        shot("m0-hud");
+        add("plain /ml", 1, () -> { cmd("ml"); return true; });
+        add("the menu opens", 200, () -> screenIs("MenuScreen"));
+        add("build progress arrives", 2400, () -> infoZones() > 0);
+        sleep(10);
+        shot("m1-menu");
+        add("find something to farm", 1, () -> press("Find something to farm"));
+        add("checklist, only free ones", 40, () -> screenIs("ChecklistScreen"));
+        sleep(5);
+        shot("m2-libres");
+        add("press Claim", 1, () -> press("Claim"));
+        add("asks how much", 40, () -> screenIs("TakeScreen"));
+        sleep(5);
+        shot("m3-tomar");
+        add("take 5 shulkers", 1, () -> press("5 SB"));
+        add("announced with what is left", 100, () -> said("is farming 5 SB of") && said("still free"));
+        sleep(10);
+        shot("m4-tomado");
+        add("back", 1, () -> press("Done"));
+        add("back to the menu", 1, () -> press("Done"));
+        add("one of mine", 40, () -> screenIs("MenuScreen") && press("My materials (1)"));
+        sleep(5);
+        shot("m5-mios");
+        add("close", 1, () -> { mc().setScreen(null); return true; });
+        add("progress by command", 1, () -> { cmd("ml have 1000 " + listName() + "/stone_button"); return true; });
+        add("announced", 100, () -> said("has 1,000 / "));
+        add("change the share", 1, () -> { cmd("ml take 1.5sb " + listName() + "/stone_button"); return true; });
+        add("share changed", 100, () -> said("is farming 1 SB + 13×64 + 32 of"));
+        add("nonsense amount", 1, () -> { cmd("ml take abc " + listName() + "/stone_button"); return true; });
+        add("explained", 100, () -> said("How much?"));
+        add("give it back", 1, () -> { cmd("ml unclaim " + listName() + "/stone_button"); return true; });
+        add("up for grabs", 100, () -> said("up for grabs again"));
+        add("menu", 1, () -> { cmd("ml"); return true; });
+        add("menu again", 100, () -> screenIs("MenuScreen"));
+        add("raw materials", 1, () -> press("Raw materials"));
+        sleep(5);
+        shot("m6-materia-prima");
+        add("back to the menu", 1, () -> press("Done"));
+        add("nudges on", 1, () -> press("Nudges: OFF"));
+        add("the button follows", 100, () -> press("Nudges: ON"));
+        add("close", 1, () -> { mc().setScreen(null); return true; });
+        // one block of the schematic, put where it goes, has to show up as built
+        add("nothing built yet", 1, () -> built() == 0);
+        add("place one block of it", 1, () -> {
+            firstBlock = null;
+            final SchematicPlacement sp = DataManager.getSchematicPlacementManager().getAllSchematicsPlacements().get(0);
+            final fi.dy.masa.litematica.world.WorldSchematic w = fi.dy.masa.litematica.world.SchematicWorldHandler.getSchematicWorld();
+            for (final BlockPos p : BlockPos.iterate(home.add(-30, -5, -30), home.add(60, 150, 60)))
+            {
+                if (!w.getBlockState(p).isAir() && w.getBlockState(p).getFluidState().isEmpty()) { firstBlock = p.toImmutable(); break; }
+            }
+            if (firstBlock == null) { log("INFO no schematic block near"); return true; }
+            final String id = net.minecraft.registry.Registries.BLOCK.getId(w.getBlockState(firstBlock).getBlock()).toString();
+            log("INFO setblock " + firstBlock.toShortString() + " " + id);
+            cmd("setblock " + firstBlock.getX() + " " + firstBlock.getY() + " " + firstBlock.getZ() + " " + id);
+            return true;
+        });
+        add("counted as built", 2600, () -> built() >= 1);
+        // chests for one list only
+        add("two chests", 1, () -> {
+            final String p = home.getX() + " " + (home.getY() + 3) + " " + home.getZ();
+            cmd("setblock " + p + " chest{Items:[{Slot:0b,id:\"minecraft:andesite\",count:64}]}");
+            cmd("ml stockarea add " + p + " " + p + " bolt_mines_3_copper");
+            return true;
+        });
+        add("stock only in the copper list", 1600, () -> stocked("bolt_mines_3_copper") == 64 && stocked("bolt_mines_1_mines") == 0 && stocked("bolt_mines_2_amethyst") == 0);
+        add("make it shared", 1, () -> {
+            final String p = home.getX() + " " + (home.getY() + 3) + " " + home.getZ();
+            cmd("ml stockarea remove 1");
+            cmd("ml stockarea add " + p + " " + p);
+            return true;
+        });
+        add("shared: only the first list takes it", 1600, () -> stocked("bolt_mines_1_mines") == 64 && stocked("bolt_mines_2_amethyst") == 0 && stocked("bolt_mines_3_copper") == 0);
+        add("walk away", 1, () -> { cmd("tp @s 5000 -60 5000"); return true; });
+        sleep(700);
+        check("chests far away: still counted", () -> stocked("bolt_mines_1_mines") == 64);
+        check("build far away: still counted", () -> built() >= 1);
+        add("menu at the end", 1, () -> { cmd("ml"); return true; });
+        sleep(20);
+        shot("m7-final");
+    }
+
+    private static Object client(final String method, final Object... args)
+    {
+        try
+        {
+            for (final Method m : Class.forName("xyz.w4ve.mankelist.client.ClientListState").getMethods())
+            {
+                if (m.getName().equals(method) && m.getParameterCount() == args.length) { return m.invoke(null, args); }
+            }
+        }
+        catch (Exception e) { throw new RuntimeException(e); }
+        return null;
+    }
+
+    private static Object get(final Object o, final String name)
+    {
+        try { final Method m = o.getClass().getMethod(name); m.setAccessible(true); return m.invoke(o); }
+        catch (Exception e) { throw new RuntimeException(e); }
+    }
+
+    private static int infoZones()
+    {
+        final Object info = client("info");
+        return info == null ? 0 : ((List<?>) get(info, "zones")).size();
+    }
+
+    /** Blocks standing, over every list. */
+    private static long built()
+    {
+        long n = 0;
+        try
+        {
+            final java.lang.reflect.Field f = Class.forName("xyz.w4ve.mankelist.client.ClientListState").getDeclaredField("infos");
+            f.setAccessible(true);
+            for (final Object info : ((java.util.Map<?, ?>) f.get(null)).values())
+            {
+                for (final Object z : (List<?>) get(info, "zones")) { n += (Integer) get(z, "built"); }
+            }
+        }
+        catch (Exception e) { throw new RuntimeException(e); }
+        return n;
+    }
+
+    private static int stocked(final String list)
+    {
+        for (final Object l : (List<?>) client("lists"))
+        {
+            if (get(l, "listName").equals(list))
+            {
+                return ((List<?>) get(l, "entries")).stream().filter(e -> get(e, "id").equals("minecraft:andesite")).mapToInt(e -> (Integer) get(e, "stocked")).sum();
+            }
+        }
+        return -1;
+    }
+
     private void hud()
     {
         joined();

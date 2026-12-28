@@ -40,3 +40,6 @@ config y la migración de `materials.json`. `./correr-silenciar.sh`: "[Don't sho
 (pulsarlo, reiniciar, versión por debajo de `minimum`). `./todo-1.4.sh` = la batería de siempre con el jar 1.4.
 En Windows: `./agua-windows.sh` (JAVA_HOME con JDK 21, antes `gradle -p driver bancoLaunch`). `./hud.sh` (1.4.3): `materialListHud` en la pestaña WaveMatica contra la tecla J, en 2 fases. Desde 1.4.2 `agua` también
 prueba render layers (motivo real, no "capa oculta") y el botón de la carpeta en la columna de WaveMatica con GUI scale 1 a 4.
+
+1.5.0: `./menu.sh` (menu, partes, materia prima, avance de obra y stock por lista, con los 3 schems de ~/BoltMinas), `./shapes.sh`
+(menú de ShapeBoard y un segundo jugador sin mod ni op) y `./cruces.sh` (1.5 contra 1.4.3 en los dos sentidos).

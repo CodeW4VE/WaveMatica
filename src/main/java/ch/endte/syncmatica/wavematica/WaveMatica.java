@@ -35,7 +35,7 @@ public final class WaveMatica
      * the server then asks for our feature list, exactly as it does with sakura.5
      * ("0.3.14-sakura.5"). A plain "0.1.0" would be read as Syncmatica 0.1 and lose features.
      */
-    public static final String PROTOCOL_VERSION = "0.3.14-wavematica.1.4.3";
+    public static final String PROTOCOL_VERSION = "0.3.14-wavematica.1.5.0";
 
     // hashes waiting for a download to finish, and what to do then
     private static final Set<UUID> PENDING_LOAD = ConcurrentHashMap.newKeySet();
@@ -292,14 +292,22 @@ public final class WaveMatica
     }
 
     /**
-     * Opens MankeList's checklist on whatever lists the server is sharing. Through reflection: MankeList is a separate
+     * Opens MankeList's menu on whatever lists the server is sharing. Through reflection: MankeList is a separate
      * module bundled in the jar, and WaveMatica builds without it.
      */
     public static void openChecklist(final net.minecraft.client.gui.screen.Screen parent)
     {
         try
         {
-            final Class<?> screen = Class.forName("xyz.w4ve.mankelist.client.ChecklistScreen");
+            Class<?> screen;
+            try
+            {
+                screen = Class.forName("xyz.w4ve.mankelist.client.MenuScreen");
+            }
+            catch (final ClassNotFoundException e)
+            {
+                screen = Class.forName("xyz.w4ve.mankelist.client.ChecklistScreen"); // a separate MankeList older than 1.1
+            }
             final Object gui = screen.getConstructor(net.minecraft.client.gui.screen.Screen.class).newInstance(parent);
             net.minecraft.client.MinecraftClient.getInstance().setScreen((net.minecraft.client.gui.screen.Screen) gui);
         }

@@ -7,7 +7,10 @@ Everything WaveMatica adds to Syncmatica and Litematica. The short version is in
 Every shared schematic gets a **Materials** button. One click turns it into a list everybody on the server shares and
 opens the **checklist**: item, total, what is still missing (minus what you carry and what is already stocked), what you
 carry, and who is on it. Check materials off, claim the ones you are farming, filter by pending or your own claims.
-The **Material Lists** button of Litematica's main menu opens it too, and so does `Shift+K` in game.
+Claiming asks how much, so several people can split the same material.
+The **Material Lists** button of Litematica's main menu opens the menu of the lists, the same one as `/ml`: how much is
+gathered and already built, where to leave things, what is free to farm and what is left as raw materials. `Shift+K` goes
+straight to the checklist.
 
 Behind it is [MankeList](https://github.com/CodeW4VE/MankeList), bundled inside the jar: an optional HUD with live
 inventory counts, `/ml` commands for everyone (no mod needed to check things off from chat), Manke's pickup prompts,
