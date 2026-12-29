@@ -395,10 +395,7 @@ public class Banco implements ClientModInitializer
         add("press the first check", 1, () -> press("✔"));
         add("one material checked", 200, () -> countEntries("done", true) == 1);
         add("press Claim", 1, () -> press("Claim"));
-        add("asks how much", 40, () -> screenIs("TakeScreen"));
-        add("take all of it", 1, () -> press("All that is left"));
-        add("one material claimed by me", 200, () -> claimedBy(mc().getSession().getUsername()) == 2);
-        add("back to the checklist", 1, () -> press("Done"));
+        add("one click, still in the checklist", 200, () -> screenIs("ChecklistScreen") && claimedBy(mc().getSession().getUsername()) == 2);
         sleep(20);
         shot("3-checklist-marcada");
         add("close", 1, () -> { mc().setScreen(null); return true; });
@@ -584,7 +581,14 @@ public class Banco implements ClientModInitializer
         add("checklist, only free ones", 40, () -> screenIs("ChecklistScreen"));
         sleep(5);
         shot("m2-libres");
-        add("press Claim", 1, () -> press("Claim"));
+        add("claim in one click", 1, () -> press("Claim"));
+        add("all of it is mine", 100, () -> said("is farming ") && !said("still free"));
+        sleep(5);
+        shot("m2b-apartado");
+        add("drop in one click", 40, () -> press("Drop"));
+        add("free again", 100, () -> said("up for grabs again"));
+        sleep(5);
+        add("open the amounts", 1, () -> { chat.clear(); return press("…"); });
         add("asks how much", 40, () -> screenIs("TakeScreen"));
         sleep(5);
         shot("m3-tomar");
