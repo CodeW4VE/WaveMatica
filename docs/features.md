@@ -7,7 +7,7 @@ Everything WaveMatica adds to Syncmatica and Litematica. The short version is in
 Every shared schematic gets a **Materials** button. One click turns it into a list everybody on the server shares and
 opens the **checklist**: item, total, what is still missing (minus what you carry and what is already stocked), what you
 carry, and who is on it. Check materials off, claim the ones you are farming, filter by pending or your own claims.
-Claiming asks how much, so several people can split the same material.
+Claim takes the whole material in one click; the "…" next to it takes only a part, so several people can split it.
 The **Material Lists** button of Litematica's main menu opens the menu of the lists, the same one as `/ml`: how much is
 gathered and already built, where to leave things, what is free to farm and what is left as raw materials. `Shift+K` goes
 straight to the checklist.
