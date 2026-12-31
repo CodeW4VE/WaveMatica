@@ -6,9 +6,9 @@
 
 Share Litematica schematics with your server and build them together. WaveMatica is a fork of [Syncmatica](https://github.com/sakura-ryoko/syncmatica) with shared material lists, item checks and placements that stay loaded.
 
-![A house being built from a shared schematic, with the material list on screen](docs/img/wavematica-hud.jpg)
+![A house being built from a shared schematic, with the material list on screen](docs/img/wavematica.gif)
 
-*A shared schematic, half built, with the list of what is still missing.*
+*The shared list reaches 11/11 as the builder checks off the last two materials.*
 
 It uses the same network protocol as Syncmatica `0.3.14-sakura.5`: players with regular Syncmatica see and load the same placements.
 
