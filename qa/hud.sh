@@ -2,7 +2,7 @@
 # WaveMatica 1.4.3: materialListHud (pestaña WaveMatica) = la tecla J de MankeList. Fase 1 lo usa, fase 2 reinicia el cliente.
 set -u
 B=$(cd "$(dirname "$0")" && pwd)
-W=$B/../build/libs/wavematica-1.5.0+1.21.jar
+W=$B/../build/libs/wavematica-1.5.1+1.21.jar
 kill $(pgrep -f "jars/fabric-server[.]jar") 2>/dev/null; sleep 2
 rm -rf $B/server/world $B/server/syncmatics $B/server/config $B/clientes/hud $B/resultados/hud*
 mkdir -p $B/server/syncmatics $B/server/mods && rm -f $B/server/mods/*.jar && cp $W $B/jars/servux* $B/jars/fabric-api* $B/server/mods/

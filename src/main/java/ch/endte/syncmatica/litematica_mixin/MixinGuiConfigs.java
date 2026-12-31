@@ -1,8 +1,7 @@
 package ch.endte.syncmatica.litematica_mixin;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
+import ch.endte.syncmatica.Reference;
 import ch.endte.syncmatica.litematica.gui.IGuiBase;
 import ch.endte.syncmatica.wavematica.config.ConfigTabs;
 import ch.endte.syncmatica.wavematica.config.ConfigTabs.Tab;
@@ -20,7 +19,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import fi.dy.masa.litematica.data.DataManager;
 import fi.dy.masa.litematica.gui.GuiConfigs;
 import fi.dy.masa.malilib.gui.GuiConfigsBase;
-import fi.dy.masa.malilib.gui.button.ButtonBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.util.StringUtils;
 
@@ -31,8 +29,6 @@ import fi.dy.masa.malilib.util.StringUtils;
 @Mixin(value = GuiConfigs.class, remap = false)
 public abstract class MixinGuiConfigs extends GuiConfigsBase
 {
-    @Unique
-    private static final int TABS_Y = 26;
     @Unique
     private static final int LIST_Y = 50;
 
@@ -48,7 +44,7 @@ public abstract class MixinGuiConfigs extends GuiConfigsBase
     @ModifyConstant(method = "initGui", constant = @Constant(intValue = 10))
     private int wavematica$roomForAll(final int x)
     {
-        return x + wavematica$button("all").getWidth() + 2;
+        return x + ConfigTabs.button("all").getWidth() + 2;
     }
 
     @Inject(method = "createButton", at = @At("RETURN"))
@@ -72,7 +68,7 @@ public abstract class MixinGuiConfigs extends GuiConfigsBase
     @Inject(method = "initGui", at = @At("HEAD"))
     private void wavematica$makeRoom(final CallbackInfo ci)
     {
-        final int listY = wavematica$tabRows() > 1 ? LIST_Y + 22 : LIST_Y;
+        final int listY = ConfigTabs.rows(this.width) > 1 ? LIST_Y + ConfigTabs.ROW : LIST_Y;
         if (listY != this.getListY())
         {
             this.setListPosition(this.getListX(), listY);
@@ -90,53 +86,7 @@ public abstract class MixinGuiConfigs extends GuiConfigsBase
         wavematica$addTab(10, Tab.ALL, "all");
         wavematica$addTab(this.wavematica$tabsEnd, Tab.WAVEMATICA, "wavematica");
 
-        // Lay the tabs out again, wrapping into a second row where the first one ends
-        final List<ButtonBase> tabs = new ArrayList<>();
-        for (final ButtonBase b : ((IGuiBase) this).getButtons())
-        {
-            if (b.getY() == TABS_Y)
-            {
-                tabs.add(b);
-            }
-        }
-        tabs.sort(Comparator.comparingInt(ButtonBase::getX));
-        int x = 10;
-        int y = TABS_Y;
-        for (final ButtonBase b : tabs)
-        {
-            if (x > 10 && x + b.getWidth() > this.width - 10)
-            {
-                x = 10;
-                y += 22;
-            }
-            b.setPosition(x, y);
-            x += b.getWidth() + 2;
-        }
-    }
-
-    @Unique
-    private int wavematica$tabRows()
-    {
-        final List<String> labels = new ArrayList<>();
-        labels.add(StringUtils.translate("wavematica.gui.button.config_tab.all"));
-        for (final GuiConfigs.ConfigGuiTab tab : GuiConfigs.ConfigGuiTab.values())
-        {
-            labels.add(tab.getDisplayName());
-        }
-        labels.add(StringUtils.translate("wavematica.gui.button.config_tab.wavematica"));
-        int x = 10;
-        int rows = 1;
-        for (final String label : labels)
-        {
-            final int w = this.getStringWidth(label) + 10;
-            if (x > 10 && x + w > this.width - 10)
-            {
-                x = 10;
-                rows++;
-            }
-            x += w + 2;
-        }
-        return rows;
+        ConfigTabs.layOut(((IGuiBase) this).getButtons(), this.width);
     }
 
     /** The list is one row shorter when it starts one row lower. */
@@ -149,8 +99,8 @@ public abstract class MixinGuiConfigs extends GuiConfigsBase
     @Unique
     private void wavematica$addTab(final int x, final Tab tab, final String name)
     {
-        final ButtonGeneric button = wavematica$button(name);
-        button.setPosition(x, 26);
+        final ButtonGeneric button = ConfigTabs.button(name);
+        button.setPosition(x, ConfigTabs.TABS_Y);
         button.setEnabled(ConfigTabs.current != tab);
         this.addButton(button, (b, mouse) -> {
             ConfigTabs.current = tab;
@@ -160,12 +110,13 @@ public abstract class MixinGuiConfigs extends GuiConfigsBase
         });
     }
 
-    @Unique
-    private static ButtonGeneric wavematica$button(final String name)
+    /** Our own tab shows WaveMatica's version, not Litematica's. */
+    @Override
+    public String getTitleString()
     {
-        final ButtonGeneric button = new ButtonGeneric(10, 26, -1, 20, StringUtils.translate("wavematica.gui.button.config_tab." + name));
-        button.setHoverStrings(StringUtils.translate("wavematica.gui.hover.config_tab." + name));
-        return button;
+        return ConfigTabs.current == Tab.WAVEMATICA
+                ? StringUtils.translate("wavematica.gui.title.configs", Reference.MOD_VERSION)
+                : super.getTitleString();
     }
 
     @Inject(method = "getConfigs", at = @At("HEAD"), cancellable = true)

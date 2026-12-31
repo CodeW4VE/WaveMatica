@@ -43,3 +43,6 @@ prueba render layers (motivo real, no "capa oculta") y el botón de la carpeta e
 
 1.5.0: `./menu.sh` (menu, partes, materia prima, avance de obra y stock por lista, con los 3 schems de ~/BoltMinas), `./shapes.sh`
 (menú de ShapeBoard y un segundo jugador sin mod ni op) y `./cruces.sh` (1.5 contra 1.4.3 en los dos sentidos).
+
+1.5.1: `./seleccion.sh` (la schematic seleccionada sigue así tras nether, reconexión y reinicio; pestañas en Render Layers; título de WaveMatica).
+Va con 100 ms de latencia (`retardo.py`): sin ella el bug no sale ni en la 1.5.0. `EXTRA=` suma mods del cliente.

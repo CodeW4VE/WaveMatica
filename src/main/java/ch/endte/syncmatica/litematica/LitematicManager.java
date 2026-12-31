@@ -413,6 +413,8 @@ public class LitematicManager {
 
     public void commitLoad() {
         final SyncmaticManager man = context.getSyncmaticManager();
+        final SchematicPlacementManager placements = DataManager.getSchematicPlacementManager();
+        final boolean untouched = ch.endte.syncmatica.wavematica.SavedSelection.untouched(placements);
         for (final SchematicPlacement schem : preLoadList) {
             final UUID id = ((IIDContainer) schem).syncmatica$getServerId();
             final ServerPlacement p = man.getPlacement(id);
@@ -422,6 +424,10 @@ public class LitematicManager {
             }
         }
         preLoadList = null;
+        if (untouched) {
+            ch.endte.syncmatica.wavematica.SavedSelection.restore(placements);
+        }
+        ch.endte.syncmatica.wavematica.SavedSelection.forget();
     }
 
     // the file Litematica loaded this placement from is a valid source for it (an old schematics/sync copy too)

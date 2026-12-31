@@ -97,6 +97,8 @@ Litematica's configuration screen gets a **WaveMatica** tab with WaveMatica's ow
 material list switches), and an **All** tab with every Litematica option in one searchable list. When the tabs do not
 fit in one row they wrap into a second one.
 
+Since 1.5.1 both tabs are also in Render Layers, and the WaveMatica tab shows the WaveMatica version in the title.
+
 `materialListHud` (since 1.4.3) turns the shared material list on your screen on and off. It is the same switch as the
 `J` key; `Shift+J` opens the rest of its settings.
 
@@ -105,6 +107,7 @@ Update notices have a **[Don't show again]** link: that version is not announced
 
 ## What else is different from Syncmatica
 
+- **The selected schematic stays selected** (since 1.5.1). Syncmatica selected the first shared one every time you joined.
 - **No more copies in `schematics/sync/`.** When a shared placement is loaded, WaveMatica first looks in your
   `schematics/` folder (subfolders included) for a file with the same content and uses it as is. If you don't have it,
   the file goes to a hidden cache (`config/wavematica/cache/`) that does not show up in your schematic list.

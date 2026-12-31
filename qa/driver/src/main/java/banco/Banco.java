@@ -95,6 +95,7 @@ public class Banco implements ClientModInitializer
             case "silenciar" -> silenciar();
             case "hud" -> hud();
             case "menu" -> menu();
+            case "seleccion" -> new Agua().seleccion();
             case "shapes" -> shapes();
             case "sinmod" -> sinMod();
             default -> log("FAIL unknown script " + script);
@@ -1522,7 +1523,7 @@ public class Banco implements ClientModInitializer
             click("dry slab, bucket in the off hand", 0, false);
             check("OFF HAND: it gets the water", () -> wet(0));
             add("/wavematica why on it", 1, () -> { cmd("item replace entity @s weapon.offhand with air"); mc().player.networkHandler.sendChatCommand("wavematica why"); return true; });
-            add("why answers", 100, () -> hudChat().stream().anyMatch(l -> l.startsWith("WaveMatica 1.4.")));
+            add("why answers", 100, () -> hudChat().stream().anyMatch(l -> l.startsWith("WaveMatica " + ch.endte.syncmatica.Reference.MOD_VERSION)));
             check("why says it already has water", () -> hudChat().stream().anyMatch(l -> l.contains("REFUSE") && l.contains("already has water")));
 
             // survival: a slab in hand, the water buckets in the inventory, one empty bucket lying around
@@ -1725,6 +1726,121 @@ public class Banco implements ClientModInitializer
             check("Generic: Litematica's own again", () -> ch.endte.syncmatica.wavematica.config.ConfigTabs.current == ch.endte.syncmatica.wavematica.config.ConfigTabs.Tab.NONE
                     && shown().contains("easyPlaceMode") && !shown().contains("easyPlaceWaterBucketBehaviour"));
             add("close", 1, () -> { Items.scale(0); mc().setScreen(null); return true; });
+        }
+
+        /** 1.5.1: the selected placement survives a reconnect, Render Layers has our tabs, our tab has our version. */
+        private void seleccion()
+        {
+            joined();
+            if ("2".equals(System.getenv("BANCO_FASE")))
+            {
+                add("shared ones back", 600, () -> placement("sweeper") != null && lm().isRendered(placement("sweeper")));
+                sleep(100);
+                check("all four are back after a restart", () -> pm().getAllSchematicsPlacements().size() == 4);
+                check("sweeper selected after a restart", () -> isSelected("sweeper"));
+                return;
+            }
+            add("creative: the fall in the nether kills", 1, () -> { cmd("gamemode creative"); return true; });
+            add("share bedbot", 600, () -> { copyIn("bedbot.litematic"); return share("bedbot.litematic", "bedbot", 3); });
+            add("bedbot shown", 600, () -> placement("bedbot") != null && lm().isRendered(placement("bedbot")));
+            add("share sweeper", 600, () -> { copyIn("19x19C_Sweeper.litematic"); return share("19x19C_Sweeper.litematic", "sweeper", 30); });
+            add("sweeper shown", 600, () -> placement("sweeper") != null && lm().isRendered(placement("sweeper")));
+            add("two of our own after them", 1, () -> own("own1", 60) && own("own2", 80));
+            for (final String name : new String[] {"sweeper", "bedbot", "own2", "own1"})
+            {
+                add("select " + name, 1, () -> select(name));
+                add("nether", 1, () -> { cmd("execute in minecraft:the_nether run tp @s 0 100 0"); return true; });
+                add("in the nether", 400, () -> dim().equals("minecraft:the_nether"));
+                sleep(40);
+                add("back", 1, () -> { cmd("execute in minecraft:overworld run tp @s " + home.getX() + " " + home.getY() + " " + home.getZ()); return true; });
+                add("in the overworld", 400, () -> dim().equals("minecraft:overworld"));
+                sleep(60);
+                check(name + " selected after the nether", () -> isSelected(name));
+                add("disconnect", 1, () -> { mc().world.disconnect(); mc().disconnect(); return true; });
+                sleep(40);
+                add("reconnect", 1, () -> {
+                    ConnectScreen.connect(new TitleScreen(), mc(), ServerAddress.parse(ADDRESS),
+                            new ServerInfo("banco", ADDRESS, ServerInfo.ServerType.OTHER), false, null);
+                    return true;
+                });
+                add("joined again", 2400, () -> mc().world != null && mc().player != null && ctx() != null && placement("sweeper") != null);
+                sleep(100);
+                check("all four are back", () -> pm().getAllSchematicsPlacements().size() == 4);
+                check(name + " selected after reconnecting", () -> isSelected(name));
+            }
+            final String layers = "litematica.gui.button.config_gui.render_layers";
+            for (final int scale : new int[] {1, 2, 3, 4})
+            {
+                final String at = "scale " + scale + ": ";
+                add(at + "config", 1, () -> { Items.scale(scale); mc().setScreen(new fi.dy.masa.litematica.gui.GuiConfigs()); return true; });
+                sleep(5);
+                add(at + "press Render Layers", 1, () -> pressLabel(fi.dy.masa.malilib.util.StringUtils.translate(layers)));
+                sleep(5);
+                shot("r" + scale + "-render-layers");
+                check(at + "Render Layers has All first and WaveMatica last", () -> screenIs("GuiRenderLayer") && button(tab("all")) != null
+                        && button(tab("all")).getX() == 10 && button(tab("all")).getY() == 26 && button(tab("wavematica")) != null);
+                check(at + "tabs inside the screen and nothing overlapping", () -> {
+                    final var bs = ((IGuiBase) mc().currentScreen).getButtons();
+                    for (final var a : bs)
+                    {
+                        if (a.getY() < 60 && a.getX() + a.getWidth() > mc().currentScreen.width) return false;
+                        for (final var c : bs)
+                            if (a != c && a.getX() < c.getX() + c.getWidth() && c.getX() < a.getX() + a.getWidth()
+                                    && a.getY() < c.getY() + c.getHeight() && c.getY() < a.getY() + a.getHeight()) return false;
+                    }
+                    return true;
+                });
+                add(at + "press All there", 1, () -> pressLabel(tab("all")));
+                sleep(5);
+                check(at + "All opens", () -> screenIs("GuiConfigs") && shown().size() > 150);
+                check(at + "All keeps Litematica's title", () -> title().startsWith("Litematica"));
+                add(at + "Render Layers from All", 1, () -> pressLabel(fi.dy.masa.malilib.util.StringUtils.translate(layers)));
+                sleep(5);
+                check(at + "it opens", () -> screenIs("GuiRenderLayer"));
+                add(at + "press WaveMatica there", 1, () -> pressLabel(tab("wavematica")));
+                sleep(5);
+                check(at + "WaveMatica opens", () -> screenIs("GuiConfigs") && shown().contains("materialListHud") && shown().size() < 10);
+                check(at + "with WaveMatica's version in the title", () -> { log("INFO title: " + title()); return title().equals("WaveMatica Configs - " + ch.endte.syncmatica.Reference.MOD_VERSION); });
+                shot("r" + scale + "-wavematica");
+                add(at + "press Generic", 1, () -> pressLabel(fi.dy.masa.malilib.util.StringUtils.translate("litematica.gui.button.config_gui.generic")));
+                sleep(5);
+                check(at + "Litematica's title again", () -> title().startsWith("Litematica"));
+            }
+            add("close", 1, () -> { Items.scale(0); mc().setScreen(null); return true; });
+            add("select sweeper for the restart", 1, () -> select("sweeper"));
+            add("leave", 1, () -> { mc().world.disconnect(); mc().disconnect(); return true; });
+            sleep(40);
+        }
+
+        private static boolean select(final String name)
+        {
+            for (final var p : pm().getAllSchematicsPlacements())
+                if (p.getName().equals(name)) { pm().setSelectedSchematicPlacement(p); return true; }
+            return false;
+        }
+
+        private static fi.dy.masa.litematica.schematic.placement.SchematicPlacementManager pm()
+        {
+            return DataManager.getSchematicPlacementManager();
+        }
+
+        private static String title()
+        {
+            return ((fi.dy.masa.malilib.gui.GuiBase) mc().currentScreen).getTitleString();
+        }
+
+        private boolean own(final String name, final int offset)
+        {
+            final LitematicaSchematic s = SchematicHolder.getInstance().getOrLoad(schem().resolve("bedbot.litematic").toFile());
+            pm().addSchematicPlacement(SchematicPlacement.createFor(s, home.add(offset, 0, 0), name, true, true), false);
+            return s != null;
+        }
+
+        private boolean isSelected(final String name)
+        {
+            final var p = pm().getSelectedSchematicPlacement();
+            log("INFO selected: " + (p == null ? null : p.getName()) + " of " + pm().getAllSchematicsPlacements().stream().map(SchematicPlacement::getName).toList());
+            return p != null && p.getName().equals(name);
         }
 
         private void click(final String what, final int x, final boolean floor)

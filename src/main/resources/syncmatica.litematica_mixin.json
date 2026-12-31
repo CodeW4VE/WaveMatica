@@ -27,7 +27,8 @@
 		"MixinWidgetMaterialListEntry",
 		"MixinWorldUtils",
 		"MixinGuiConfigs",
-		"MixinGuiConfigsButtonListener"
+		"MixinGuiConfigsButtonListener",
+		"MixinGuiRenderLayer"
 	],
 	"server": [],
 	"injectors": {

@@ -2,7 +2,7 @@
 # ShapeBoard 1.7.5 (menu de cofre) y MankeList 1.1 entre dos jugadores, el segundo sin mod y sin op
 set -u
 B=$(cd "$(dirname "$0")" && pwd)
-W=$B/../build/libs/wavematica-1.5.0+1.21.jar
+W=$B/../build/libs/wavematica-1.5.1+1.21.jar
 export BANCO_PUERTO=${BANCO_PUERTO:-25597}
 S=${TMPDIR:-/tmp}/wavematica-qa/shapes  # en RAM: el disco D tarda minutos en guardar un mundo
 rm -rf $S $B/clientes/shapes $B/clientes/sinmod; mkdir -p $S/mods $S/config; cp $B/server/eula.txt $S/; sed "s/^server-port=.*/server-port=$BANCO_PUERTO/" $B/server/server.properties > $S/server.properties; ln -s $B/server/libraries $B/server/versions $S/

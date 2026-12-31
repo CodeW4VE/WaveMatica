@@ -2,7 +2,7 @@
 # MankeList 1.1 / WaveMatica 1.5 contra la 1.4.3 (MankeList 1.0.2), en los dos sentidos, y el guion materiales
 set -u
 B=$(cd "$(dirname "$0")" && pwd)
-N=$B/../build/libs/wavematica-1.5.0+1.21.jar; V=$B/../build/libs/wavematica-1.4.3+1.21.jar
+N=$B/../build/libs/wavematica-1.5.1+1.21.jar; V=$B/../build/libs/wavematica-1.4.3+1.21.jar
 export BANCO_PUERTO=${BANCO_PUERTO:-25596}
 S=${TMPDIR:-/tmp}/wavematica-qa/cruces  # en RAM: el disco D tarda minutos en guardar un mundo
 U=$(python3 -c "import hashlib,uuid;print(uuid.UUID(bytes=hashlib.md5(b'OfflinePlayer:Nuevo').digest(),version=3))")
